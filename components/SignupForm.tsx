@@ -17,8 +17,8 @@ import { Input } from "@/components/ui/shadcn/input"
 export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
   return (
     <Card {...props}>
-      <CardHeader>
-        <CardTitle>Create an account</CardTitle>
+      <CardHeader className="text-center my-2">
+        <CardTitle className="text-xl">Create an account</CardTitle>
         <CardDescription>
           Enter your information below to create your account
         </CardDescription>

@@ -22,7 +22,7 @@ export function SiteHeader() {
           </span>
           <div className="flex flex-col leading-none">
             <span className="text-sm font-semibold tracking-tight">iGITit</span>
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground hidden md:block">
               Learn Git by doing
             </span>
           </div>
