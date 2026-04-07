@@ -29,8 +29,8 @@ export function HeroContent() {
         </section>
 
         <section className="md:col-span-4">
-          <Terminal className="min-h-80 max-w-none">
-            <TypingAnimation className="text-muted-foreground">
+          <Terminal className="min-h-80 max-w-none bg-gray-900">
+            <TypingAnimation className="text-white">
               $ git clone &quot;https://github.com/you/i-git-it.git&quot;
             </TypingAnimation>
 
@@ -38,7 +38,7 @@ export function HeroContent() {
               Cloning into igitit...
             </AnimatedSpan>
 
-            <TypingAnimation className="text-muted-foreground">
+            <TypingAnimation className="text-white">
               $ git checkout -b learn-branching
             </TypingAnimation>
 
@@ -46,11 +46,11 @@ export function HeroContent() {
               Switched to a new branch &apos;learn-branching&apos;
             </AnimatedSpan>
 
-            <TypingAnimation className="text-muted-foreground">
+            <TypingAnimation className="text-white">
               $ git commit -m &quot;finish first lesson&quot;
             </TypingAnimation>
 
-            <AnimatedSpan className="text-foreground">
+            <AnimatedSpan className="text-red-600">
               [learn-branching 1a2b3c4] finish first lesson
             </AnimatedSpan>
           </Terminal>
