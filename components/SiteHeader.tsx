@@ -1,0 +1,71 @@
+import Link from "next/link"
+import {
+  NavigationMenu,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+} from "@/components/ui/navigation-menu"
+import { Button } from "@/components/ui/shadcn/button"
+import { Terminal } from "lucide-react"
+
+
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-6 py-4">
+        <Link
+          href="/"
+          className="flex items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+            <Terminal />
+          </span>
+          <div className="flex flex-col leading-none">
+            <span className="text-sm font-semibold tracking-tight">iGITit</span>
+            <span className="text-xs text-muted-foreground">
+              Learn Git by doing
+            </span>
+          </div>
+        </Link>
+
+        <NavigationMenu className="hidden flex-1 justify-center md:flex">
+          <NavigationMenuList className="gap-1 rounded-full border border-border/70 bg-background/80 px-2 py-1 shadow-sm">
+
+            <NavigationMenuItem>
+              <NavigationMenuLink asChild>
+                <Link href="/signup" className="px-3 py-2">
+                  Learn
+                </Link>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+
+            <NavigationMenuItem>
+              <NavigationMenuLink asChild>
+                <Link href="/signup" className="px-3 py-2">
+                  Features
+                </Link>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+
+            <NavigationMenuItem>
+              <NavigationMenuLink asChild>
+                <Link href="/login" className="px-3 py-2">
+                  FAQ
+                </Link>
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+          </NavigationMenuList>
+        </NavigationMenu>
+
+        <div className="flex items-center gap-2">
+          <Button asChild variant="ghost">
+            <Link href="/login">Log in</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/signup">Start learning</Link>
+          </Button>
+        </div>
+      </div>
+    </header>
+  )
+}

@@ -1,10 +1,11 @@
-import { Button } from "@/components/ui/button"
+import { SiteHeader } from "@/components/SiteHeader"
+import { HeroContent } from "@/components/HeroContent"
 
 export default function Home() {
   return (
-    <div>
-      <h1>Hello World</h1>
-      <Button>This is a test</Button>
-    </div>
+    <>
+      <SiteHeader />
+      <HeroContent />
+    </>
   )
 }
