@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/navigation-menu"
 import { Button } from "@/components/ui/shadcn/button"
 import { Terminal } from "lucide-react"
+import { SignOutButton } from "@clerk/nextjs"
 
 interface SiteHeaderProps {
   isAuthenticated: boolean | undefined
@@ -15,10 +16,10 @@ interface SiteHeaderProps {
 export function SiteHeader({ isAuthenticated } : SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-6 py-4">
+      <div className="mx-auto flex w-full max-w-6xl items-center gap-6 px-6 py-4 md:grid md:grid-cols-3">
         <Link
           href="/"
-          className="flex items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50 justify-self-start"
         >
           <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
             <Terminal />
@@ -31,7 +32,7 @@ export function SiteHeader({ isAuthenticated } : SiteHeaderProps) {
           </div>
         </Link>
 
-        <NavigationMenu className="hidden flex-1 justify-center md:flex">
+        <NavigationMenu className="hidden flex-1 justify-center md:flex justify-self-center">
           <NavigationMenuList className="gap-1 rounded-full border border-border/70 bg-background/80 px-2 py-1 shadow-sm">
 
             { isAuthenticated ? (
@@ -84,18 +85,24 @@ export function SiteHeader({ isAuthenticated } : SiteHeaderProps) {
         </NavigationMenu>
         
         { isAuthenticated ? (
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost">
-              <Link href="/login">Logout</Link>
+          <div className="flex items-center gap-2 justify-self-end">
+            <Button asChild className="cursor-pointer">
+              <SignOutButton>
+                Logout
+              </SignOutButton>
             </Button>
           </div>
         ) : (
-          <div className="flex items-center gap-2">
-            <Button asChild variant="ghost">
-              <Link href="/login">Log in</Link>
+          <div className="flex items-center gap-2 justify-self-end">
+            <Button asChild variant="ghost" className="cursor-pointer">
+              <Link href="/login">
+                Log in
+              </Link>
             </Button>
-            <Button asChild>
-              <Link href="/signup">Start learning</Link>
+            <Button asChild className="cursor-pointer">
+              <Link href="/signup">
+                Start learning
+              </Link>
             </Button>
           </div>
         )}

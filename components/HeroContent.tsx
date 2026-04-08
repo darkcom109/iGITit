@@ -12,14 +12,13 @@ export function HeroContent() {
         <section className="flex flex-col gap-8 md:col-span-6">
           <div className="max-w-2xl">
             <p className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Beginner-friendly Git learning
+              Practical Git learning
             </p>
             <h1 className="mt-4 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-              A cleaner header for the landing page, using only your shadcn setup.
+              Learn Git by Doing.
             </h1>
             <p className="mt-4 text-lg leading-8 text-muted-foreground">
-              The navigation now gives you a clear brand anchor, a useful learning
-              dropdown, and the auth calls to action you actually need.
+              iGITit is a practical learning platform, providing lessons from complete beginners to advanced developers.
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
