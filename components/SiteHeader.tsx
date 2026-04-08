@@ -8,8 +8,11 @@ import {
 import { Button } from "@/components/ui/shadcn/button"
 import { Terminal } from "lucide-react"
 
+interface SiteHeaderProps {
+  isAuthenticated: boolean | undefined
+}
 
-export function SiteHeader() {
+export function SiteHeader({ isAuthenticated } : SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/90 backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-6 py-4">
@@ -31,40 +34,71 @@ export function SiteHeader() {
         <NavigationMenu className="hidden flex-1 justify-center md:flex">
           <NavigationMenuList className="gap-1 rounded-full border border-border/70 bg-background/80 px-2 py-1 shadow-sm">
 
-            <NavigationMenuItem>
-              <NavigationMenuLink asChild>
-                <Link href="/signup" className="px-3 py-2">
-                  Learn
-                </Link>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
+            { isAuthenticated ? (
+              <>
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild>
+                    <Link href="/dashboard" className="px-3 py-2">
+                      Dashboard
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
 
-            <NavigationMenuItem>
-              <NavigationMenuLink asChild>
-                <Link href="/signup" className="px-3 py-2">
-                  Features
-                </Link>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild>
+                    <Link href="/learning" className="px-3 py-2">
+                      Learning
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              </>
+            ) : (
+              <>
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild>
+                    <Link href="/signup" className="px-3 py-2">
+                      Learn
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
 
-            <NavigationMenuItem>
-              <NavigationMenuLink asChild>
-                <Link href="/login" className="px-3 py-2">
-                  FAQ
-                </Link>
-              </NavigationMenuLink>
-            </NavigationMenuItem>
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild>
+                    <Link href="/signup" className="px-3 py-2">
+                      Features
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild>
+                    <Link href="/login" className="px-3 py-2">
+                      FAQ
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
+              </>
+            )}
+            
           </NavigationMenuList>
         </NavigationMenu>
-
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost">
-            <Link href="/login">Log in</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/signup">Start learning</Link>
-          </Button>
-        </div>
+        
+        { isAuthenticated ? (
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost">
+              <Link href="/login">Logout</Link>
+            </Button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <Button asChild variant="ghost">
+              <Link href="/login">Log in</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/signup">Start learning</Link>
+            </Button>
+          </div>
+        )}
       </div>
     </header>
   )
