@@ -7,8 +7,7 @@ export default function DashboardPage() {
 
     return (
         <div>
-            <h1>Hello {user?.firstName} </h1>
-            <SignOutButton />
+            
         </div>
     )
 }

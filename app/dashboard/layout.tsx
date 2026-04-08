@@ -13,12 +13,12 @@ export default function DashboardLayout({
 
     return (
         <>
-        <SiteHeader isAuthenticated={isSignedIn}/>
-        <div className="flex w-full items-center justify-center p-6 md:p-16">
-            <div className="w-full max-w-sm">
-            {children}
+            <SiteHeader isAuthenticated={isSignedIn}/>
+            <div className="flex w-full items-center justify-center p-6 md:p-16">
+                <div className="w-full max-w-sm">
+                    {children}
+                </div>
             </div>
-        </div>
         </>
     )
 }
