@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useState, useEffect } from "react"
 
 export default function DashboardPage() {
@@ -24,6 +25,7 @@ export default function DashboardPage() {
         <div>
             <h1>Dashboard</h1>
             <p>{ message }</p>
+            <Link href="/lesson/1">Go to Lesson 1</Link>
         </div>
     )
 }
