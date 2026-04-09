@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import { getLessonById } from "@/app/lib/lesson"
 import { SiteHeader } from "@/components/SiteHeader"
+import DisplayLessonStep from "@/components/DisplayLessonStep"
 
 interface LessonPageProps {
     params: Promise<{id: string}>
@@ -16,17 +17,8 @@ export default async function LessonPage({ params }: LessonPageProps) {
 
     return (
         <>
-        <SiteHeader isAuthenticated={true}/>
-            <div>
-                <h1>{lesson.title}</h1>
-                <p>{lesson.scenario}</p>
-                
-                {lesson.steps.map((step, index) => {
-                    return (
-                        <p key={index}>{step}</p>
-                    )
-                })}
-            </div>
+            <SiteHeader isAuthenticated={true}/>
+            <DisplayLessonStep lesson={lesson}/>
         </>
     )
 }
