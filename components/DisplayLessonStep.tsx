@@ -1,9 +1,10 @@
 "use client"
 
 import { Lesson } from "@/app/lib/lesson"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { cn } from "@/lib/utils"
+import { runLessonOneCommand, initializeLessonOneSandbox, GitSandboxInstance } from "@/app/engine/lesson-one"
 
 import { Button } from "./ui/shadcn/button"
 import {
@@ -24,30 +25,65 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
     const [step, setStep] = useState<number>(0)
     const [input, setInput] = useState<string>("")
     const [output, setOutput] = useState<string>("")
+    const [outputOk, setOutputOk] = useState<boolean>(true)
     const isComplete = step >= lesson.steps.length
     const currentCommand = lesson.commands[step]
+    const [sandboxInstance, setSandboxInstance] = useState<GitSandboxInstance | null>(null)
 
-    const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    useEffect(() => {
+        const initialisation = async () => {
+            try {
+                const sandbox: GitSandboxInstance = await initializeLessonOneSandbox()
+                setSandboxInstance(sandbox)
+            }
+            catch(error) {
+                console.error(error)
+                setOutputOk(false)
+                setOutput("Sandbox failed to load.")
+            }
+        }
+
+        void initialisation()
+    }, [])
+
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()
 
         if (isComplete || !currentCommand) {
             return
         }
 
-        const answer = input.trim()
+        const command = input.trim()
 
-        if (answer === currentCommand) {
-            const nextStep = step + 1
-            setOutput(
-                nextStep >= lesson.steps.length
-                    ? "Lesson complete. You finished the workflow."
-                    : "Correct. Move on to the next step."
-            )
-            setStep(nextStep)
-            setInput("")
+        if (!command) {
+            return
         }
-        else {
-            setOutput("Not quite. Try the command again.")
+
+        if (!sandboxInstance) {
+            setOutputOk(false)
+            setOutput("Sandbox is still loading.")
+            return
+        }
+
+        try {
+            const { ok, output } = await runLessonOneCommand(sandboxInstance, command)
+            setOutputOk(ok)
+            setOutput(output)
+            setInput("")
+
+            if (ok && command === currentCommand) {
+                setStep((currentStep) => currentStep + 1)
+                return
+            }
+
+            if (ok) {
+                setOutput(`${output}\n\nThat command worked, but it is not the current lesson objective.`)
+            }
+        }
+        catch(error) {
+            console.error(error)
+            setOutputOk(false)
+            setOutput("Sandbox command failed.")
         }
     }
 
@@ -55,6 +91,7 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
         setStep(0)
         setInput("")
         setOutput("")
+        setOutputOk(true)
     }
 
     return (
@@ -126,14 +163,6 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
                                         </p>
                                     </div>
 
-                                    <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 font-mono text-sm text-slate-300">
-                                        <p>$ git checkout -b feature/navbar</p>
-                                        <p>$ git add .</p>
-                                        <p>$ git commit -m "add navbar"</p>
-                                        <p>$ git push origin feature/navbar</p>
-                                        <p className="mt-3 text-emerald-300">Workflow complete.</p>
-                                    </div>
-
                                     <Button type="button" variant="outline" onClick={handleReset} className="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-white">
                                         Try lesson again
                                     </Button>
@@ -164,16 +193,12 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
                                                 spellCheck={false}
                                             />
                                         </div>
-                                        <button type="submit" className="sr-only">
-                                            Submit command
-                                        </button>
                                     </form>
 
                                     <p
                                         className={cn(
-                                            "min-h-6 text-sm",
-                                            output === "Not quite. Try the command again." && "text-rose-300",
-                                            output !== "Not quite. Try the command again." && "text-emerald-300"
+                                            "min-h-6 whitespace-pre-wrap text-sm",
+                                            outputOk ? "text-emerald-300" : "text-rose-300"
                                         )}
                                     >
                                         {output}
