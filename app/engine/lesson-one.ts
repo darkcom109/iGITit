@@ -60,7 +60,6 @@ export async function initializeLessonOneSandbox(): Promise<GitSandboxInstance> 
     message: "initial commit",
   })
 
-  // Make the repo dirty so lesson one has something to stage and commit.
   await pfs.writeFile(
     readmePath,
     "# iGITit Sandbox\n\nThis repo was created in the browser.\n\nNavbar notes added.\n"
