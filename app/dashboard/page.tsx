@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import { useState, useEffect } from "react"
-import GitSandbox from "@/components/GitSandbox"
 
 export default function DashboardPage() {
     const [message, setMessage] = useState("Loading...")
@@ -27,7 +26,6 @@ export default function DashboardPage() {
             <h1>Dashboard</h1>
             <p>{ message }</p>
             <Link href="/lesson/1">Go to Lesson 1</Link>
-            <GitSandbox />
         </div>
     )
 }
