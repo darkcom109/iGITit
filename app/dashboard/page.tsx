@@ -26,6 +26,7 @@ export default function DashboardPage() {
             <h1>Dashboard</h1>
             <p>{ message }</p>
             <Link href="/lesson/1">Go to Lesson 1</Link>
+            <Link href="/sandbox">Go to Sandbox</Link>
         </div>
     )
 }

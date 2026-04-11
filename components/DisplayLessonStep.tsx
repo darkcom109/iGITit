@@ -1,7 +1,7 @@
 "use client"
 
 import { Lesson } from "@/app/lib/lesson"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
 import { runLessonOneCommand, initializeLessonOneSandbox, GitSandboxInstance } from "@/app/engine/lesson-one"
@@ -26,25 +26,38 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
     const [input, setInput] = useState<string>("")
     const [output, setOutput] = useState<string>("")
     const [outputOk, setOutputOk] = useState<boolean>(true)
+    const [sandboxStatus, setSandboxStatus] = useState<"loading" | "ready" | "error">("loading")
     const isComplete = step >= lesson.steps.length
     const currentCommand = lesson.commands[step]
     const [sandboxInstance, setSandboxInstance] = useState<GitSandboxInstance | null>(null)
+    const sandboxInitStarted = useRef(false)
 
     useEffect(() => {
+        if (sandboxInitStarted.current) {
+            return
+        }
+
+        sandboxInitStarted.current = true
+
         const initialisation = async () => {
             try {
+                setSandboxStatus("loading")
                 const sandbox: GitSandboxInstance = await initializeLessonOneSandbox()
                 setSandboxInstance(sandbox)
+                setSandboxStatus("ready")
+                setOutput("")
+                setOutputOk(true)
             }
             catch(error) {
                 console.error(error)
+                setSandboxStatus("error")
                 setOutputOk(false)
                 setOutput("Sandbox failed to load.")
             }
         }
 
         void initialisation()
-    }, [])
+    }, [sandboxInstance])
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()
@@ -59,10 +72,13 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
             return
         }
 
-        if (!sandboxInstance) {
+        if (sandboxStatus !== "ready" || !sandboxInstance) {
             setOutputOk(false)
             setOutput("Sandbox is still loading.")
             return
+        }
+        else {
+            setOutput("")
         }
 
         try {
@@ -187,6 +203,7 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
                                             <Input
                                                 value={input}
                                                 onChange={(event) => setInput(event.currentTarget.value)}
+                                                disabled={sandboxStatus !== "ready"}
                                                 placeholder="Type a git command and press Enter"
                                                 className="h-auto border-none bg-transparent px-0 py-0 font-mono text-sm text-slate-100 shadow-none ring-0 placeholder:text-slate-500 focus-visible:border-none focus-visible:ring-0"
                                                 autoComplete="off"
@@ -194,6 +211,12 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
                                             />
                                         </div>
                                     </form>
+
+                                    {sandboxStatus !== "ready" && (
+                                        <p className="text-xs text-slate-400">
+                                            {sandboxStatus === "loading" ? "Preparing lesson sandbox..." : "Sandbox unavailable."}
+                                        </p>
+                                    )}
 
                                     <p
                                         className={cn(
