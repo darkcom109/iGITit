@@ -52,6 +52,14 @@ export function SiteHeader({ isAuthenticated } : SiteHeaderProps) {
                     </Link>
                   </NavigationMenuLink>
                 </NavigationMenuItem>
+
+                <NavigationMenuItem>
+                  <NavigationMenuLink asChild>
+                    <Link href="/sandbox" className="px-3 py-2">
+                      Sandbox
+                    </Link>
+                  </NavigationMenuLink>
+                </NavigationMenuItem>
               </>
             ) : (
               <>

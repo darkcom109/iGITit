@@ -1,3 +1,4 @@
+/*
 "use client"
 
 import { Lesson } from "@/app/lib/lesson"
@@ -235,3 +236,4 @@ export default function DisplayLessonStep({ lesson }: DisplayLessonStepProps) {
         </main>
     )
 }
+*/

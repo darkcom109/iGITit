@@ -1,0 +1,445 @@
+SANDBOX ENGINE DOCUMENTATION
+============================
+
+Purpose
+-------
+Build a small browser-based Git sandbox for iGITit where a user can type a limited set of Git commands, run them against a real repo state, and see whether the command worked.
+
+This engine is for:
+- browser-only Git practice
+- controlled command execution
+- lesson-driven workflows
+
+This engine is NOT:
+- a real shell
+- arbitrary command execution
+- the native git binary
+
+The stack
+---------
+- isomorphic-git
+  JS Git engine used to initialize repos, create branches, add files, commit, inspect status, etc.
+- @isomorphic-git/lightning-fs
+  Browser filesystem used as the sandbox disk.
+- React client component
+  UI layer that initializes the sandbox and sends commands to the engine.
+
+Important constraints
+---------------------
+1. The sandbox can only be initialized on the client.
+   Why:
+   - LightningFS uses browser storage APIs
+   - do not try to initialize it in a server component
+
+2. Sandbox initialization belongs in useEffect.
+   Why:
+   - it is async side-effect work
+   - React render must stay pure
+
+3. Use a useRef guard if initialization may run twice in development.
+   Why:
+   - React dev mode can re-run effects
+   - sandbox setup is not an idempotent fetch; it creates folders, repos, commits
+
+4. Never execute raw terminal input directly.
+   The UI should parse a supported command string and map it to an engine function.
+
+Core architecture
+-----------------
+Use this split:
+
+1. app/engine/sandbox-engine.ts
+   Pure sandbox logic.
+   Responsibilities:
+   - create the sandbox repo
+   - seed files
+   - run supported commands
+   - return structured results
+
+2. components/GitSandbox.tsx or components/DisplayLessonStep.tsx
+   UI layer.
+   Responsibilities:
+   - hold input state
+   - hold output state
+   - initialize sandbox on mount
+   - call engine functions on submit
+   - render terminal output
+
+3. app/lesson/[id]/page.tsx or app/sandbox/page.tsx
+   Page layer.
+   Responsibilities:
+   - render the sandbox component
+   - optionally pass lesson config into it
+
+Recommended public API for sandbox-engine.ts
+-------------------------------------------
+Start with these types:
+
+1. GitSandboxInstance
+   Holds the repo handle needed for future commands.
+
+   Suggested shape:
+   - fs: LightningFS
+   - dir: string
+
+2. GitCommandResult
+   Returned by command execution.
+
+   Suggested shape:
+   - ok: boolean
+   - output: string
+
+3. Optional future type: SandboxStatus
+   For UI state:
+   - "loading"
+   - "ready"
+   - "error"
+
+Recommended functions:
+
+1. initializeSandbox()
+   Purpose:
+   - create filesystem
+   - create repo directory
+   - init git
+   - set config
+   - create initial commit
+   - optionally dirty the working tree
+
+   Suggested signature:
+   async function initializeSandbox(): Promise<GitSandboxInstance>
+
+2. runCommand(sandbox, rawCommand)
+   Purpose:
+   - normalize input
+   - match supported commands
+   - run the git operation
+   - return terminal-style output
+
+   Suggested signature:
+   async function runCommand(
+     sandbox: GitSandboxInstance,
+     rawCommand: string
+   ): Promise<GitCommandResult>
+
+3. Optional future function: resetSandbox()
+   Purpose:
+   - rebuild the repo to a fresh known state
+   - useful for "Try again"
+
+Sandbox initialization workflow
+-------------------------------
+The setup flow should be deterministic.
+
+Recommended sequence:
+
+1. Create the filesystem
+   Example concept:
+   - new LightningFS("igitit-sandbox", { wipe: true })
+
+2. Get promise-based fs methods
+   Example concept:
+   - const pfs = fs.promises
+
+3. Create base folders
+   Example:
+   - /repos
+   - /repos/lesson-1
+
+4. Initialize Git repo
+   Example concept:
+   - git.init({ fs, dir, defaultBranch: "main" })
+
+5. Set Git config
+   Required for commits:
+   - user.name
+   - user.email
+
+6. Seed files
+   Example:
+   - write README.md
+
+7. Stage seeded files
+   Example:
+   - git.add({ filepath: "README.md" })
+
+8. Create initial commit
+   Example:
+   - git.commit({ message: "initial commit" })
+
+9. Optional: dirty the working tree after the initial commit
+   Why:
+   - gives the learner something to inspect and stage
+
+Path rules
+----------
+This is a common source of confusion.
+
+Use full path with the filesystem:
+- pfs.writeFile(`${dir}/README.md`, "content")
+
+Use repo-relative filepath with isomorphic-git:
+- git.add({ fs, dir, filepath: "README.md" })
+- git.status({ fs, dir, filepath: "README.md" })
+
+Do not mix these up.
+
+Command execution workflow
+--------------------------
+runCommand should follow this pattern:
+
+1. Normalize input
+   - trim whitespace
+   - optionally collapse extra spaces later
+
+2. Match against supported commands
+   Start with a strict whitelist.
+
+3. For each supported command:
+   - call the correct isomorphic-git function
+   - return terminal output
+
+4. If command is unsupported:
+   - return ok: false
+   - return a useful message
+
+Recommended starter commands
+----------------------------
+For a mini sandbox, support only a few commands first.
+
+Good first set:
+- git status
+- git checkout -b feature/navbar
+- git switch -c feature/navbar
+- git add README.md
+- git commit -m "update readme"
+
+Command behavior notes
+----------------------
+git status
+- Usually your first diagnostic command
+- useful to prove the repo is dirty
+- can return a message like:
+  On branch main
+  README.md: modified
+
+git checkout -b feature/navbar / git switch -c feature/navbar
+- create a new branch and check it out
+- map both inputs to the same underlying branch creation behavior
+
+git add README.md
+- stage the changed file
+- should return a short success message
+
+git commit -m "update readme"
+- create a commit
+- can return the commit SHA in the output
+
+Recommended UI workflow
+-----------------------
+The component using the engine should behave like this:
+
+1. On mount:
+   - set sandbox status to loading
+   - initialize sandbox inside useEffect
+   - store the GitSandboxInstance in state
+   - set status to ready
+
+2. While loading:
+   - disable input
+   - show "Preparing sandbox..."
+
+3. On submit:
+   - preventDefault
+   - if sandbox is not ready, show loading message and stop
+   - call runCommand(sandbox, input)
+   - display the returned output
+
+4. Optional lesson mode:
+   If this sandbox is used inside a lesson:
+   - sandbox success and lesson progress are not the same thing
+   - a command can work in Git but still not be the current lesson objective
+
+Important separation of concerns
+--------------------------------
+Keep these separate:
+
+1. Sandbox success
+   Example:
+   - git status ran correctly
+   - README.md staged successfully
+
+2. Lesson correctness
+   Example:
+   - the current lesson expected git add README.md
+   - user typed git status instead
+   - sandbox says success
+   - lesson says do not advance yet
+
+This distinction is critical.
+
+Output strategy
+---------------
+Keep a dedicated output state in the UI.
+
+Examples:
+- success:
+  "README.md staged"
+- info:
+  "On branch main\nREADME.md: modified"
+- failure:
+  "Unsupported command: git push"
+
+Use whitespace-pre-wrap in the UI if you want multi-line terminal output to display correctly.
+
+Common pitfalls
+---------------
+1. Trying to initialize sandbox in a server component
+   Wrong because LightningFS is client-only.
+
+2. Running sandbox init directly in render
+   Wrong because render must stay pure.
+
+3. Forgetting the useEffect dependency array
+   Causes repeated initialization.
+
+4. Not guarding dev-mode double init
+   Can cause duplicate repo creation and confusing hangs.
+
+5. Storing a Promise in state instead of the resolved sandbox
+   Wrong:
+   - setSandboxInstance(initializeSandbox())
+   Correct:
+   - const sandbox = await initializeSandbox()
+   - setSandboxInstance(sandbox)
+
+6. Assuming setState updates immediately
+   State is available on the next render, not synchronously.
+
+7. Using one output state for both:
+   - loading status
+   - terminal command output
+   Better:
+   - separate sandboxStatus
+   - separate output
+
+8. Ignoring engine output
+   If runCommand returns output, show it. Do not overwrite everything with generic messages.
+
+9. Advancing lesson step on any sandbox success
+   Wrong.
+   Only advance if the command matches the lesson objective.
+
+Recommended implementation order
+--------------------------------
+Build the engine in this order:
+
+Phase 1: repo setup
+- create LightningFS
+- create repo dir
+- git.init
+- setConfig
+- write README
+- add + commit
+
+Phase 2: prove repo state
+- dirty the repo after the initial commit
+- run git.status
+- confirm output is correct
+
+Phase 3: command runner
+- support git status
+- support git add README.md
+- support branch creation
+- support commit
+
+Phase 4: UI integration
+- input box
+- Enter to submit
+- output box
+- loading/ready/error state
+
+Phase 5: lesson integration
+- current objective
+- compare submitted command to expected command
+- advance steps only when correct
+
+Suggested engine file outline
+-----------------------------
+The engine file should end up looking roughly like this:
+
+1. imports
+- LightningFS
+- isomorphic-git
+
+2. constants
+- SANDBOX_NAME
+- SANDBOX_DIR
+
+3. types
+- GitSandboxInstance
+- GitCommandResult
+
+4. initialization function
+- initializeSandbox()
+
+5. command runner
+- runCommand()
+
+6. optional helpers
+- seedRepo()
+- formatStatusOutput()
+- isSupportedCommand()
+
+Testing checklist
+-----------------
+Use this to verify the sandbox:
+
+1. Initialization
+- sandbox status becomes ready
+- input becomes enabled
+
+2. Initial repo state
+- git status shows README.md modified
+
+3. Staging
+- git add README.md returns success
+
+4. Commit
+- git commit -m "update readme" returns success and a commit SHA
+
+5. Unsupported command
+- git push returns ok: false and a helpful message
+
+6. Lesson integration
+- correct command advances step
+- valid but wrong command does not advance step
+
+Good first goal for app/sandbox/page.tsx
+----------------------------------------
+Do not build the whole lesson page first.
+
+First make /sandbox do only this:
+- initialize the sandbox
+- show a terminal input
+- submit one of the supported commands
+- print output
+
+Once /sandbox works reliably, reuse the engine inside lesson pages.
+
+Summary
+-------
+The engine should be simple:
+- initialize a deterministic repo
+- expose a sandbox instance
+- run a small whitelist of Git commands
+- return structured output
+
+The UI should be simple:
+- initialize on mount
+- disable input while loading
+- submit command
+- show output
+
+Build the sandbox first.
+Then layer lesson correctness on top of it.

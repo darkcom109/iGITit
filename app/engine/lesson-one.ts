@@ -1,3 +1,4 @@
+/*
 import LightningFS from "@isomorphic-git/lightning-fs"
 import * as git from "isomorphic-git"
 
@@ -138,3 +139,4 @@ export async function runLessonOneCommand(
     output: `Unsupported command: ${command}`,
   }
 }
+*/
