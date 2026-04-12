@@ -40,25 +40,25 @@ const highlights = [
 
 export function HeroContent({ isAuthenticated }: HeroContentProps) {
   return (
-    <main className="relative">
+    <main className="relative overflow-hidden">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-6 py-12 md:py-16">
         <section className="grid gap-8 xl:grid-cols-[1.1fr_0.9fr] xl:items-center">
           <div className="space-y-8">
             <div className="flex flex-wrap items-center gap-3">
-              <Badge variant="secondary" className="rounded-full px-3 py-1">
+              <Badge variant="secondary" className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]">
                 Practical Git learning
               </Badge>
-              <Badge variant="outline" className="rounded-full px-3 py-1">
+              <Badge variant="outline" className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]">
                 Browser sandbox
               </Badge>
             </div>
 
             <div className="space-y-5">
               <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl">
-                Learn Git workflows by running the commands yourself.
+                Learn Git workflows by running commands yourself.
               </h1>
               <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
-                iGITit turns common Git tasks into guided practice. Start with the basics, build muscle memory, and inspect the repo state instead of memorizing isolated commands.
+                iGITit turns Git into hands-on practice. Start with guided workflows, build muscle memory, and explore repo state instead of memorizing isolated commands.
               </p>
             </div>
 
@@ -76,19 +76,19 @@ export function HeroContent({ isAuthenticated }: HeroContentProps) {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <Card className="border-border/70 bg-card/80">
+              <Card className="border-border/70 bg-card/80 shadow-sm ring-1 ring-primary/5">
                 <CardContent className="p-5">
                   <p className="text-sm text-muted-foreground">Lessons</p>
                   <p className="mt-2 text-3xl font-semibold">10</p>
                 </CardContent>
               </Card>
-              <Card className="border-border/70 bg-card/80">
+              <Card className="border-border/70 bg-card/80 shadow-sm ring-1 ring-primary/5">
                 <CardContent className="p-5">
                   <p className="text-sm text-muted-foreground">Core commands</p>
                   <p className="mt-2 text-3xl font-semibold">9+</p>
                 </CardContent>
               </Card>
-              <Card className="border-border/70 bg-card/80">
+              <Card className="border-border/70 bg-card/80 shadow-sm ring-1 ring-primary/5">
                 <CardContent className="p-5">
                   <p className="text-sm text-muted-foreground">Mode</p>
                   <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
@@ -100,8 +100,8 @@ export function HeroContent({ isAuthenticated }: HeroContentProps) {
             </div>
           </div>
 
-          <Card className="overflow-hidden border-border/70 bg-slate-950 text-slate-100 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.55)]">
-            <CardHeader className="border-b border-slate-800 bg-slate-900/80">
+          <Card className="overflow-hidden rounded-[2rem] border border-slate-800/90 bg-slate-950 text-slate-100 shadow-2xl shadow-slate-900/20 ring-1 ring-white/5">
+            <CardHeader className="border-b border-slate-800 bg-slate-900/80 px-6 py-5">
               <div className="flex items-center gap-2">
                 <span className="size-3 rounded-full bg-rose-500" />
                 <span className="size-3 rounded-full bg-amber-400" />

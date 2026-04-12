@@ -36,9 +36,9 @@ export default function DashboardProfileCard({
     .toUpperCase()
 
   return (
-    <Card className="border-border/70 bg-background/90 shadow-sm">
+    <Card className="border-border/70 bg-card/95 shadow-none ring-1 ring-primary/10 rounded-[2rem] p-6">
       <CardHeader className="space-y-5">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <CardTitle className="text-xl">Profile</CardTitle>
             <CardDescription>Your authenticated account details.</CardDescription>
@@ -52,18 +52,23 @@ export default function DashboardProfileCard({
           />
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl border border-border/70 bg-muted/35 p-4">
+        <div className="flex flex-col gap-4 rounded-[1.75rem] border border-border/70 bg-muted/40 p-4 sm:flex-row sm:items-center">
           <Avatar size="lg" className="ring-2 ring-background shadow-sm">
             <AvatarImage src={user?.imageUrl} alt={displayName} />
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
 
           <div className="min-w-0 space-y-2">
-            <p className="truncate text-base font-medium">{displayName}</p>
-            <Badge variant="secondary" className="gap-1 rounded-full">
-              <Sparkles className="size-3" />
-              Authenticated
-            </Badge>
+            <p className="truncate text-lg font-semibold">{displayName}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary" className="gap-1 rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]">
+                <Sparkles className="size-3" />
+                Authenticated
+              </Badge>
+              <span className="rounded-full bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground">
+                {emailAddress ? "Primary email connected" : "No email on file"}
+              </span>
+            </div>
           </div>
         </div>
       </CardHeader>
@@ -83,18 +88,6 @@ export default function DashboardProfileCard({
           <p className="mt-1 text-sm text-muted-foreground">
             {emailAddress ?? "No primary email available"}
           </p>
-        </div>
-
-        <div className="rounded-2xl border border-border/70 bg-muted/25 p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium">Manage account</p>
-              <p className="text-sm text-muted-foreground">
-                Open Clerk account settings from the profile menu.
-              </p>
-            </div>
-            <ChevronRight className="size-4 text-muted-foreground" />
-          </div>
         </div>
       </CardContent>
     </Card>

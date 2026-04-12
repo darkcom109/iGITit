@@ -43,7 +43,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
   const navigation = isAuthenticated ? authenticatedNavigation : guestNavigation
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/95 shadow-sm backdrop-blur-xl">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-center gap-3">
           <Sheet>
@@ -101,13 +101,13 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
 
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="flex items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="inline-flex size-10 items-center justify-center rounded-2xl border border-border/70 bg-card text-primary shadow-sm">
+            <span className="inline-flex size-10 items-center justify-center rounded-3xl border border-border/70 bg-card text-primary shadow-sm">
               <Terminal className="size-4" />
             </span>
             <div className="flex flex-col leading-none">
-              <span className="text-sm font-semibold tracking-tight">iGITit</span>
+              <span className="text-sm font-semibold tracking-tight text-foreground">iGITit</span>
               <span className="hidden text-xs text-muted-foreground sm:block">
                 Learn Git by doing
               </span>

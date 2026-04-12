@@ -118,17 +118,29 @@
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
+  *, *::before, *::after {
+    box-sizing: border-box;
   }
+
+  *::selection {
+    @apply bg-primary text-primary-foreground;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
-    background-image:
-      radial-gradient(circle at top left, rgba(14, 165, 233, 0.08), transparent 28%),
-      radial-gradient(circle at 85% 0%, rgba(34, 197, 94, 0.08), transparent 22%);
-    background-attachment: fixed;
+    @apply bg-background text-foreground antialiased min-h-screen;
+    background-image: none;
   }
+
   html {
     @apply font-sans;
+  }
+
+  button,
+  a {
+    @apply focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:outline-none;
+  }
+
+  img {
+    @apply block max-w-full;
   }
 }
