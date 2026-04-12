@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { getLessonById, lessons } from "@/app/lib/lesson"
+import { getLessonById, lessons, formatLessonStatus } from "@/app/lib/lesson"
 import { DashboardProfileCard } from "@/components/dashboard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -131,7 +131,11 @@ export default async function DashboardPage() {
                   </div>
 
                   <div className="space-y-3">
-                    <Progress value={completionPercent} className="h-2.5 rounded-full" />
+                    <Progress
+                      value={completionPercent}
+                      className="h-2.5 rounded-full"
+                      animate
+                    />
                     <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
                       <span>Started</span>
                       <span>Mastered</span>
@@ -221,7 +225,7 @@ export default async function DashboardPage() {
                           variant="outline"
                           className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]"
                         >
-                          {progress.status}
+                          {formatLessonStatus(progress.status)}
                         </Badge>
                       </div>
                     </CardHeader>

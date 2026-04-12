@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { lessons } from "@/app/lib/lesson"
+import { lessons, formatLessonStatus } from "@/app/lib/lesson"
 import { SiteHeader } from "@/components/SiteHeader"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
@@ -75,7 +75,7 @@ export default async function LearningPage() {
                         </div>
 
                         <Badge variant="outline" className="rounded-full uppercase tracking-[0.16em]">
-                          {status}
+                          {formatLessonStatus(status as "not_started" | "in_progress" | "completed")}
                         </Badge>
                       </div>
                     </CardHeader>

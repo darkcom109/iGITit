@@ -56,6 +56,17 @@ function formatStepList(steps: string[]) {
   return steps.map((step) => `- ${step}`).join("\n")
 }
 
+function formatBossText(text: string | undefined) {
+  if (!text) {
+    return text
+  }
+
+  return text
+    .replace(/\. (?=[Rr]un )/g, ".\n")
+    .replace(/(?<!^)\b[Rr]un this\b/g, "\n$&")
+    .replace(/(`[^`]+`)(?:\.|$)/g, "$1")
+}
+
 function buildCompletedLessonMessage(lesson: Lesson) {
   return [
     "lesson-status: completed",
@@ -415,7 +426,9 @@ export default function DisplayLessonStep({
                     </div>
                     <div className="max-w-[80%] rounded-[22px] rounded-tl-none bg-slate-800 px-4 py-3 text-sm leading-6 text-slate-100">
                       <p className="font-semibold text-[10px] uppercase tracking-[0.2em] text-slate-400">Boss</p>
-                      <p className="mt-2 whitespace-pre-wrap">{currentConversation?.boss}</p>
+                      <p className="mt-2 whitespace-pre-wrap">
+                        {formatBossText(currentConversation?.boss)}
+                      </p>
                     </div>
                   </div>
 

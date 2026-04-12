@@ -423,3 +423,16 @@ export const lessons: Lesson[] = [
 export function getLessonById(id: string) {
   return lessons.find((lesson) => lesson.id === id)
 }
+
+export function formatLessonStatus(
+  status: "not_started" | "in_progress" | "completed"
+) {
+  switch (status) {
+    case "not_started":
+      return "Not started"
+    case "in_progress":
+      return "In progress"
+    case "completed":
+      return "Completed"
+  }
+}
