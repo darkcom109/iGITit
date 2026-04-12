@@ -167,6 +167,7 @@ export default function DisplayLessonStep({
     setOutputOk(true)
 
     try {
+      await syncLessonProgress(0)
       await bootstrapSandbox(0)
     } catch (error) {
       console.error(error)
@@ -239,7 +240,7 @@ export default function DisplayLessonStep({
                       Lesson complete
                     </p>
                     <p className="mt-2 text-sm leading-6 text-emerald-50">
-                      You created the branch, staged the work, committed it, and pushed it to origin.
+                      {lesson.goal}
                     </p>
                   </div>
 
