@@ -1,12 +1,11 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
-import { ArrowRight, BookOpen, Clock3 } from "lucide-react"
 
-import { getLessonById } from "@/app/lib/lesson"
+import { getLessonById, lessons } from "@/app/lib/lesson"
 import { DashboardProfileCard } from "@/components/dashboard"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { Button } from "@/components/ui/button"
+import { Progress } from "@/components/ui/progress"
 import {
   Card,
   CardContent,
@@ -45,88 +44,77 @@ export default async function DashboardPage() {
 
   const activeProgress =
     progressRows.find((progress) => progress.status !== "completed") ?? null
-
+  const totalLessons = lessons.length
+  const completionPercent =
+    totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0
+  const activeLesson = activeProgress
+    ? getLessonById(String(activeProgress.lessonId))
+    : null
   return (
     <div className="space-y-10">
       <section className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card className="border-border/70 bg-card/90 shadow-none ring-1 ring-primary/10 rounded-[2rem] p-6">
-          <CardHeader className="space-y-5">
-            <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-              <div className="space-y-3">
-                <div className="flex flex-wrap gap-2">
-                  <Badge variant="secondary" className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.18em]">
-                    Saved progress
-                  </Badge>
-                  <Badge variant="outline" className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.18em]">
-                    Git workflows
-                  </Badge>
-                </div>
+        <Card className="rounded-[2rem] border-border/70 bg-card/90 shadow-none ring-1 ring-primary/10">
+          <CardHeader className="px-6 py-6">
+            <div className="space-y-6">
+              <div className="space-y-4">
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.18em]"
+                >
+                  Overview
+                </Badge>
 
                 <div className="space-y-2">
                   <CardTitle className="text-3xl font-semibold tracking-tight">
-                    Your learning dashboard
+                    {dbUser ? `Welcome back, ${dbUser.username}` : "Your learning dashboard"}
                   </CardTitle>
                   {dbUser ? (
                     <CardDescription className="max-w-2xl text-sm leading-7 text-muted-foreground">
-                      Welcome back, <span className="font-semibold text-foreground">{dbUser.username}</span>. Keep your workflow momentum going with saved lessons, quick access to the sandbox, and progress tracking.
+                      {progressRows.length === 0
+                        ? `You have ${totalLessons} guided Git lessons ready. Start with lesson 1 or open the sandbox to practice freely.`
+                        : `You have completed ${completedCount} of ${totalLessons} lessons. ${activeLesson ? `Next up: ${activeLesson.title}.` : "Review completed lessons or keep practicing in the sandbox."}`}
                     </CardDescription>
                   ) : (
                     <p className="text-sm text-red-600">{errorMessage}</p>
                   )}
                 </div>
+
+                {dbUser ? (
+                  <div className="flex flex-wrap gap-3">
+                    <Button asChild>
+                      <Link href={activeProgress ? `/lesson/${activeProgress.lessonId}` : "/lesson/1"}>
+                        {activeLesson ? `Continue ${activeLesson.title}` : "Start lesson 1"}
+                      </Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href="/learning">Browse lessons</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href="/sandbox">Open sandbox</Link>
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="w-full rounded-[1.75rem] border border-border/70 bg-muted/30 p-5 shadow-sm">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  Course progress
+                </p>
+                <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                  <div>
+                    <p className="text-3xl font-semibold">{completionPercent}%</p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      {completedCount} of {totalLessons} lessons completed
+                    </p>
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    {progressRows.length} tracked / {activeCount} active
+                  </div>
+                </div>
+                <Progress value={completionPercent} className="mt-4 h-2.5 rounded-full" />
               </div>
             </div>
           </CardHeader>
-
-          {dbUser && (
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-[1.75rem] border border-border/70 bg-muted/30 p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                      Tracked
-                    </p>
-                    <BookOpen className="size-4 text-muted-foreground" />
-                  </div>
-                  <p className="mt-3 text-2xl font-semibold">{progressRows.length}</p>
-                </div>
-
-                <div className="rounded-[1.75rem] border border-border/70 bg-muted/30 p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                      Active
-                    </p>
-                    <Clock3 className="size-4 text-muted-foreground" />
-                  </div>
-                  <p className="mt-3 text-2xl font-semibold">{activeCount}</p>
-                </div>
-
-                <div className="rounded-[1.75rem] border border-border/70 bg-muted/30 p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                      Completed
-                    </p>
-                    <ArrowRight className="size-4 text-muted-foreground" />
-                  </div>
-                  <p className="mt-3 text-2xl font-semibold">{completedCount}</p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap gap-3">
-                <Button asChild>
-                  <Link href={activeProgress ? `/lesson/${activeProgress.lessonId}` : "/lesson/1"}>
-                    {activeProgress ? "Continue lesson" : "Start lesson 1"}
-                  </Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/learning">Browse lessons</Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/sandbox">Open sandbox</Link>
-                </Button>
-              </div>
-            </CardContent>
-          )}
         </Card>
 
         {dbUser ? (
@@ -144,7 +132,7 @@ export default async function DashboardPage() {
         )}
       </section>
 
-      {dbUser && (
+      {dbUser ? (
         <section className="space-y-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -154,7 +142,7 @@ export default async function DashboardPage() {
               </p>
             </div>
             <div className="rounded-full border border-border/70 bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
-              {completedCount} completed • {activeCount} active
+              {completedCount} completed / {activeCount} active
             </div>
           </div>
 
@@ -196,8 +184,10 @@ export default async function DashboardPage() {
                     <CardHeader className="space-y-4">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
-                                  <CardTitle className="text-lg leading-tight">{lessonTitle}</CardTitle>
-                          <CardDescription className="text-sm">{lesson?.summary}</CardDescription>
+                          <CardTitle className="text-lg leading-tight">{lessonTitle}</CardTitle>
+                          <CardDescription className="text-sm">
+                            {lesson?.summary}
+                          </CardDescription>
                         </div>
                         <Badge
                           variant="outline"
@@ -243,7 +233,7 @@ export default async function DashboardPage() {
             </div>
           )}
         </section>
-      )}
+      ) : null}
     </div>
   )
 }
