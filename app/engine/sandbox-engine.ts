@@ -245,6 +245,35 @@ export async function runCommands({sandbox, command}: GitCommandInput): Promise<
         }
     }
 
+    const pushMatch = trimmedCommand.match(/^git push origin ([^\s]+)$/)
+    if (pushMatch) {
+        const branchName = pushMatch[1]
+        const currentBranch = await getCurrentBranchName(sandbox)
+        const branches = await git.listBranches({
+            fs: sandbox.fs,
+            dir: sandbox.dir,
+        })
+
+        if (!branches.includes(branchName)) {
+            return {
+                ok: false,
+                output: `error: src refspec ${branchName} does not match any branch`,
+            }
+        }
+
+        if (currentBranch !== branchName) {
+            return {
+                ok: false,
+                output: `error: branch '${branchName}' is not currently checked out`,
+            }
+        }
+
+        return {
+            ok: true,
+            output: `To origin\n * [new branch]      ${branchName} -> ${branchName}`,
+        }
+    }
+
     return {
         ok: false,
         output: `Unsupported command: ${trimmedCommand}`,
