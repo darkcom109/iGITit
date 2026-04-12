@@ -25,20 +25,44 @@ interface DisplayLessonStepProps {
   initialStep: number
 }
 
+type TerminalEntry =
+  | {
+      type: "system"
+      text: string
+      tone?: "default" | "success" | "error" | "muted"
+    }
+  | {
+      type: "command"
+      command: string
+      output: string
+      ok: boolean
+    }
+
 export default function DisplayLessonStep({
   lesson,
   initialStep,
 }: DisplayLessonStepProps) {
   const [step, setStep] = useState(initialStep)
   const [input, setInput] = useState("")
-  const [output, setOutput] = useState("")
-  const [outputOk, setOutputOk] = useState(true)
+  const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([])
   const [sandboxStatus, setSandboxStatus] = useState<"loading" | "ready" | "error">("loading")
   const [sandboxInstance, setSandboxInstance] = useState<GitSandboxInstance | null>(null)
   const sandboxInitStarted = useRef(false)
+  const terminalViewportRef = useRef<HTMLDivElement | null>(null)
 
   const isComplete = step >= lesson.steps.length
   const currentCommand = lesson.commands[step]
+  const chatStep = Math.min(step, lesson.conversation.length - 1)
+  const currentConversation = lesson.conversation[chatStep]
+  const promptPath = `~/igitit/lesson-${lesson.id}`
+
+  useEffect(() => {
+    if (!terminalViewportRef.current) {
+      return
+    }
+
+    terminalViewportRef.current.scrollTop = terminalViewportRef.current.scrollHeight
+  }, [terminalEntries])
 
   const syncLessonProgress = async (nextStep: number) => {
     const status =
@@ -66,6 +90,13 @@ export default function DisplayLessonStep({
     setSandboxInstance(null)
 
     const sandbox = await initializeLessonOneSandbox()
+    const nextEntries: TerminalEntry[] = [
+      {
+        type: "system",
+        text: "Booting lesson sandbox...",
+        tone: "muted",
+      },
+    ]
 
     for (const command of lesson.commands.slice(0, resumeStep)) {
       const result = await runLessonOneCommand(sandbox, command)
@@ -73,16 +104,26 @@ export default function DisplayLessonStep({
       if (!result.ok) {
         throw new Error(`Failed to restore sandbox state for "${command}".`)
       }
+
+      nextEntries.push({
+        type: "command",
+        command,
+        output: result.output,
+        ok: result.ok,
+      })
     }
 
     setSandboxInstance(sandbox)
     setSandboxStatus("ready")
-    setOutputOk(true)
-    setOutput(
-      resumeStep > 0
-        ? `Progress restored. ${resumeStep >= lesson.steps.length ? "Lesson already complete." : `Resuming at step ${resumeStep + 1}.`}`
-        : "Lesson sandbox ready."
-    )
+    nextEntries.push({
+      type: "system",
+      text:
+        resumeStep > 0
+          ? `Progress restored. ${resumeStep >= lesson.steps.length ? "Lesson already complete." : `Resuming at step ${resumeStep + 1}.`}`
+          : "Lesson sandbox ready.",
+      tone: "success",
+    })
+    setTerminalEntries(nextEntries)
   }
 
   useEffect(() => {
@@ -98,10 +139,13 @@ export default function DisplayLessonStep({
       } catch (error) {
         console.error(error)
         setSandboxStatus("error")
-        setOutputOk(false)
-        setOutput(
-          error instanceof Error ? error.message : "Sandbox failed to load."
-        )
+        setTerminalEntries([
+          {
+            type: "system",
+            text: error instanceof Error ? error.message : "Sandbox failed to load.",
+            tone: "error",
+          },
+        ])
       }
     }
 
@@ -122,16 +166,28 @@ export default function DisplayLessonStep({
     }
 
     if (sandboxStatus !== "ready" || !sandboxInstance) {
-      setOutputOk(false)
-      setOutput("Sandbox is still loading.")
+      setTerminalEntries((previousEntries) => [
+        ...previousEntries,
+        {
+          type: "system",
+          text: "Sandbox is still loading.",
+          tone: "error",
+        },
+      ])
       return
     }
 
     try {
       const { ok, output } = await runLessonOneCommand(sandboxInstance, command)
-
-      setOutputOk(ok)
-      setOutput(output)
+      setTerminalEntries((previousEntries) => [
+        ...previousEntries,
+        {
+          type: "command",
+          command,
+          output,
+          ok,
+        },
+      ])
       setInput("")
 
       if (!ok) {
@@ -139,7 +195,14 @@ export default function DisplayLessonStep({
       }
 
       if (command !== currentCommand) {
-        setOutput(`${output}\n\nThat command worked, but it is not the current lesson objective.`)
+        setTerminalEntries((previousEntries) => [
+          ...previousEntries,
+          {
+            type: "system",
+            text: "That command worked, but it is not the current lesson objective.",
+            tone: "muted",
+          },
+        ])
         return
       }
 
@@ -153,18 +216,21 @@ export default function DisplayLessonStep({
       }
     } catch (error) {
       console.error(error)
-      setOutputOk(false)
-      setOutput(
-        error instanceof Error ? error.message : "Sandbox command failed."
-      )
+      setTerminalEntries((previousEntries) => [
+        ...previousEntries,
+        {
+          type: "system",
+          text: error instanceof Error ? error.message : "Sandbox command failed.",
+          tone: "error",
+        },
+      ])
     }
   }
 
   const handleReset = async () => {
     setStep(0)
     setInput("")
-    setOutput("")
-    setOutputOk(true)
+    setTerminalEntries([])
 
     try {
       await syncLessonProgress(0)
@@ -172,10 +238,13 @@ export default function DisplayLessonStep({
     } catch (error) {
       console.error(error)
       setSandboxStatus("error")
-      setOutputOk(false)
-      setOutput(
-        error instanceof Error ? error.message : "Sandbox failed to reset."
-      )
+      setTerminalEntries([
+        {
+          type: "system",
+          text: error instanceof Error ? error.message : "Sandbox failed to reset.",
+          tone: "error",
+        },
+      ])
     }
   }
 
@@ -197,105 +266,129 @@ export default function DisplayLessonStep({
         </CardHeader>
 
         <CardContent className="px-6 pb-6">
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <section className="space-y-6">
-              <div className="rounded-2xl border border-border/70 bg-muted/35 p-5">
-                <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  Scenario
-                </p>
-                <p className="mt-3 text-base leading-7 text-foreground">{lesson.scenario}</p>
+          <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+            <section className="flex h-[22rem] flex-col overflow-hidden rounded-3xl border border-border/70 bg-muted/40 p-0 shadow-sm">
+              <div className="flex items-center rounded-t-3xl border-b border-border/70 bg-slate-950/95 px-5 py-4">
+                <p className="text-sm font-semibold text-slate-100">Scenario</p>
               </div>
 
-              <div className="rounded-2xl border border-border/70 bg-background p-5">
-                <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                  Current objective
-                </p>
-                <p className="mt-3 text-base leading-7 text-foreground">
-                  {isComplete
-                    ? "You finished the full workflow for this lesson."
-                    : lesson.steps[step]}
-                </p>
+              <div className="min-h-0 flex-1 space-y-6 overflow-y-auto bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.08),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.08),_transparent_35%)] px-5 py-6">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold text-slate-200">
+                      B
+                    </div>
+                    <div className="max-w-[80%] rounded-[22px] rounded-br-none bg-slate-800 px-4 py-3 text-sm leading-6 text-slate-100">
+                      <p className="font-semibold text-[10px] uppercase tracking-[0.2em] text-slate-400">Boss</p>
+                      <p className="mt-2 whitespace-pre-wrap">{currentConversation?.boss}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start justify-end gap-3">
+                    <div className="max-w-[80%] rounded-[22px] rounded-bl-none bg-emerald-500 px-4 py-3 text-sm leading-6 text-slate-950">
+                      <p className="font-semibold text-[10px] uppercase tracking-[0.2em] text-slate-800">You</p>
+                      <p className="mt-2 whitespace-pre-wrap">{currentConversation?.you}</p>
+                    </div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-xs font-semibold text-slate-950">
+                      Y
+                    </div>
+                  </div>
               </div>
             </section>
 
-            <section className="overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-950 text-slate-100 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.65)]">
-              <div className="flex items-center gap-2 border-b border-slate-800 bg-slate-900/90 px-5 py-4">
+            <section className="flex h-[22rem] self-start flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0b0d10] text-slate-100 shadow-none">
+              <div className="flex items-center gap-2 border-b border-slate-800 bg-[#11151a] px-4 py-3">
                 <span className="size-3 rounded-full bg-red-500" />
                 <span className="size-3 rounded-full bg-amber-400" />
                 <span className="size-3 rounded-full bg-emerald-500" />
-                <div className="ml-2 flex flex-col leading-none">
-                  <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
-                    Practice terminal
-                  </p>
-                  <p className="mt-1 font-mono text-[0.8rem] text-slate-500">
-                    ~/igitit/lesson-{lesson.id}
-                  </p>
-                </div>
+                <p className="ml-2 font-mono text-xs text-slate-500">{promptPath}</p>
               </div>
 
               {isComplete ? (
-                <div className="space-y-4 p-5">
-                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-4">
-                    <p className="text-sm font-medium uppercase tracking-[0.18em] text-emerald-300">
-                      Lesson complete
-                    </p>
-                    <p className="mt-2 text-sm leading-6 text-emerald-50">
-                      {lesson.goal}
-                    </p>
+                <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-4">
+                  <div className="font-mono text-[13px] leading-6 text-slate-200">
+                    <div className="text-emerald-300">lesson-status: completed</div>
+                    <pre className="mt-2 whitespace-pre-wrap text-slate-300">{lesson.goal}</pre>
                   </div>
-
                   <Button
                     type="button"
                     variant="outline"
                     onClick={handleReset}
-                    className="border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800 hover:text-white"
+                    className="border-slate-700 bg-transparent text-slate-100 hover:bg-slate-900 hover:text-white"
                   >
                     Try lesson again
                   </Button>
                 </div>
               ) : (
-                <div className="space-y-4 p-5">
-                  <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/90 p-4">
-                    <p className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
-                      Expected command
-                    </p>
-                    <code className="block overflow-x-auto rounded-md bg-slate-950 px-3 py-2 font-mono text-sm text-sky-300">
-                      {currentCommand}
-                    </code>
+                <div className="flex min-h-0 flex-1 flex-col p-0">
+                  <div
+                    ref={terminalViewportRef}
+                    className="min-h-0 flex-1 overflow-y-scroll px-4 py-4 font-mono text-[13px] leading-6 [scrollbar-color:#334155_#0b0d10] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-[#0b0d10] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-[#0b0d10] [&::-webkit-scrollbar-thumb]:bg-slate-700"
+                  >
+                    <div className="space-y-3">
+                      {terminalEntries.map((entry, index) =>
+                        entry.type === "command" ? (
+                          <div key={`${entry.command}-${index}`} className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-emerald-400">learner@igitit</span>
+                              <span className="text-slate-600">:</span>
+                              <span className="text-sky-400">{promptPath}</span>
+                              <span className="text-slate-600">$</span>
+                              <span className="text-slate-100">{entry.command}</span>
+                            </div>
+                            {entry.output ? (
+                              <pre
+                                className={cn(
+                                  "whitespace-pre-wrap break-words pl-0",
+                                  entry.ok ? "text-slate-300" : "text-rose-300"
+                                )}
+                              >
+                                {entry.output}
+                              </pre>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <div
+                            key={`${entry.text}-${index}`}
+                            className={cn(
+                              "whitespace-pre-wrap break-words",
+                              entry.tone === "success" && "text-emerald-300",
+                              entry.tone === "error" && "text-rose-300",
+                              entry.tone === "muted" && "text-slate-500",
+                              (!entry.tone || entry.tone === "default") && "text-slate-300"
+                            )}
+                          >
+                            {entry.text}
+                          </div>
+                        )
+                      )}
+
+                      {sandboxStatus === "loading" && terminalEntries.length === 0 ? (
+                        <div className="text-slate-500">Preparing lesson sandbox...</div>
+                      ) : null}
+
+                    </div>
                   </div>
 
-                  <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                    <label className="block text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
-                      Run command
-                    </label>
-                    <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 shadow-inner">
-                      <span className="mr-3 font-mono text-sm text-emerald-300">$</span>
+                  <form
+                    onSubmit={handleSubmit}
+                    className="border-t border-slate-800 px-5 py-3"
+                  >
+                    <label className="flex min-w-0 items-center gap-2 font-mono text-[13px]">
+                      <span className="shrink-0 text-emerald-400">learner@igitit</span>
+                      <span className="shrink-0 text-slate-600">:</span>
+                      <span className="shrink-0 text-sky-400">{promptPath}</span>
+                      <span className="shrink-0 text-slate-600">$</span>
                       <Input
                         value={input}
                         onChange={(event) => setInput(event.currentTarget.value)}
                         disabled={sandboxStatus !== "ready"}
-                        placeholder="Type a git command and press Enter"
-                        className="h-auto border-none bg-transparent px-0 py-0 font-mono text-sm text-slate-100 shadow-none ring-0 placeholder:text-slate-500 focus-visible:border-none focus-visible:ring-0"
+                        placeholder="type a git command and press enter"
+                        className="h-auto min-w-0 flex-1 border-none bg-transparent pl-1 pr-0 py-0 font-mono text-[13px] text-slate-100 shadow-none ring-0 placeholder:text-slate-600 focus-visible:border-none focus-visible:ring-0"
                         autoComplete="off"
                         spellCheck={false}
                       />
-                    </div>
+                    </label>
                   </form>
-
-                  {sandboxStatus !== "ready" && (
-                    <p className="text-xs text-slate-400">
-                      {sandboxStatus === "loading" ? "Preparing lesson sandbox..." : "Sandbox unavailable."}
-                    </p>
-                  )}
-
-                  <p
-                    className={cn(
-                      "min-h-6 whitespace-pre-wrap text-sm",
-                      outputOk ? "text-emerald-300" : "text-rose-300"
-                    )}
-                  >
-                    {output}
-                  </p>
                 </div>
               )}
             </section>

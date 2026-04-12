@@ -77,19 +77,26 @@ export default async function LearningPage() {
             </Card>
 
             <Card className="border-border/70 bg-card/90 shadow-sm">
-              <CardHeader>
-                <CardTitle>Pick a workflow</CardTitle>
-                <CardDescription>
-                  Start with the basics or continue from where you stopped.
-                </CardDescription>
+              <CardHeader className="space-y-3">
+                <div className="space-y-1">
+                  <CardTitle className="text-2xl">Pick a workflow</CardTitle>
+                  <CardDescription className="text-sm text-muted-foreground">
+                    Start with the basics or continue from where you stopped.
+                  </CardDescription>
+                </div>
               </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <Button asChild>
-                  <Link href="/lesson/1">Start lesson 1</Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/sandbox">Open sandbox</Link>
-                </Button>
+              <CardContent className="space-y-4">
+                <div className="rounded-2xl bg-muted/30 p-4 text-sm text-muted-foreground">
+                  Choose one of the following entry points to jump right back into your Git learning flow.
+                </div>
+                <div className="grid gap-3">
+                  <Button asChild className="w-full">
+                    <Link href="/lesson/1">Start lesson 1</Link>
+                  </Button>
+                  <Button asChild variant="outline" className="w-full">
+                    <Link href="/sandbox">Open sandbox</Link>
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </section>

@@ -84,7 +84,7 @@ export default async function DashboardPage() {
                 <div className="rounded-[1.75rem] border border-border/70 bg-muted/30 p-4 shadow-sm">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                      Tracked lessons
+                      Tracked
                     </p>
                     <BookOpen className="size-4 text-muted-foreground" />
                   </div>
