@@ -1,12 +1,11 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { getOrCreateUser } from "@/db/get-or-create-user"
-import { db } from "@/db"
-import { lessonProgress } from "@/db/schema"
 import { lessons } from "@/app/lib/lesson"
 import { SiteHeader } from "@/components/SiteHeader"
-import { Button } from "@/components/ui/shadcn/button"
+import { Badge } from "@/components/ui/badge"
+import { Progress } from "@/components/ui/progress"
+import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -14,6 +13,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/shadcn/card"
+import { db } from "@/db"
+import { getOrCreateUser } from "@/db/get-or-create-user"
+import { lessonProgress } from "@/db/schema"
 
 export default async function LearningPage() {
   const dbUser = await getOrCreateUser()
@@ -27,12 +29,70 @@ export default async function LearningPage() {
     progressRows.map((progress) => [String(progress.lessonId), progress])
   )
 
+  const completedLessons = progressRows.filter(
+    (progress) => progress.status === "completed"
+  ).length
+
+  const inProgressLessons = progressRows.filter(
+    (progress) => progress.status === "in_progress"
+  ).length
+
   return (
     <>
       <SiteHeader isAuthenticated={true} />
 
       <main className="mx-auto w-full max-w-6xl px-6 py-10">
         <div className="space-y-8">
+          <section className="grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+            <Card className="border-border/70 bg-card/90 shadow-sm">
+              <CardHeader className="space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="secondary" className="rounded-full">
+                    Lesson catalog
+                  </Badge>
+                  <Badge variant="outline" className="rounded-full">
+                    Saved progress
+                  </Badge>
+                </div>
+                <CardTitle className="text-3xl tracking-tight">All lessons</CardTitle>
+                <CardDescription className="max-w-2xl text-base leading-7">
+                  Choose a lesson, continue from your saved step, or revisit a completed workflow.
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                  <p className="text-sm font-medium">Total lessons</p>
+                  <p className="mt-3 text-3xl font-semibold">{lessons.length}</p>
+                </div>
+                <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                  <p className="text-sm font-medium">In progress</p>
+                  <p className="mt-3 text-3xl font-semibold">{inProgressLessons}</p>
+                </div>
+                <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                  <p className="text-sm font-medium">Completed</p>
+                  <p className="mt-3 text-3xl font-semibold">{completedLessons}</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-border/70 bg-card/90 shadow-sm">
+              <CardHeader>
+                <CardTitle>Pick a workflow</CardTitle>
+                <CardDescription>
+                  Start with the basics or continue from where you stopped.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <Button asChild>
+                  <Link href="/lesson/1">Start lesson 1</Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/sandbox">Open sandbox</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          </section>
 
           <section className="space-y-4">
             <div>
@@ -56,7 +116,7 @@ export default async function LearningPage() {
                     : 0
 
                 return (
-                  <Card key={lesson.id} className="border-border/70 bg-background/90">
+                  <Card key={lesson.id} className="border-border/70 bg-card/90 shadow-sm">
                     <CardHeader className="space-y-3">
                       <div className="flex items-start justify-between gap-4">
                         <div>
@@ -66,9 +126,9 @@ export default async function LearningPage() {
                           <CardDescription>{lesson.summary}</CardDescription>
                         </div>
 
-                        <span className="rounded-full border border-border/70 bg-muted px-3 py-1 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+                        <Badge variant="outline" className="rounded-full uppercase tracking-[0.16em]">
                           {status}
-                        </span>
+                        </Badge>
                       </div>
                     </CardHeader>
 
@@ -82,12 +142,7 @@ export default async function LearningPage() {
                             {completedStepCount}/{lesson.steps.length}
                           </span>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-sky-500 transition-[width]"
-                            style={{ width: `${progressPercent}%` }}
-                          />
-                        </div>
+                        <Progress value={progressPercent} />
                       </div>
 
                       <div className="flex items-center justify-between gap-4">

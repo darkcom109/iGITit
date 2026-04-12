@@ -1,58 +1,171 @@
-import { Button } from "@/components/ui/shadcn/button"
+import Link from "next/link"
+import { BookOpen, GitBranch, TerminalSquare, Trophy } from "lucide-react"
+
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/shadcn/card"
 import {
   AnimatedSpan,
   Terminal,
   TypingAnimation,
 } from "@/components/ui/shadcn/terminal"
 
-export function HeroContent() {
+interface HeroContentProps {
+  isAuthenticated: boolean | undefined
+}
+
+const highlights = [
+  {
+    title: "Guided lessons",
+    description: "Step-by-step Git workflows with stateful progress tracking.",
+    icon: BookOpen,
+  },
+  {
+    title: "Browser sandbox",
+    description: "Run realistic commands in an in-browser Git sandbox before you touch real repos.",
+    icon: TerminalSquare,
+  },
+  {
+    title: "Workflow fluency",
+    description: "Repeat branch, status, add, commit, and push until the sequence becomes automatic.",
+    icon: GitBranch,
+  },
+]
+
+export function HeroContent({ isAuthenticated }: HeroContentProps) {
   return (
-    <main className="bg-background">
-      <div className="mx-auto grid min-h-[calc(100vh-80px)] w-full max-w-6xl gap-10 px-6 py-20 md:grid-cols-10 md:items-center">
-        <section className="flex flex-col gap-8 md:col-span-6">
-          <div className="max-w-2xl">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Practical Git learning
-            </p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-              Learn Git by Doing.
-            </h1>
-            <p className="mt-4 text-lg leading-8 text-muted-foreground">
-              iGITit is a practical learning platform, providing lessons from complete beginners to advanced developers.
-            </p>
+    <main className="relative">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-6 py-12 md:py-16">
+        <section className="grid gap-8 xl:grid-cols-[1.1fr_0.9fr] xl:items-center">
+          <div className="space-y-8">
+            <div className="flex flex-wrap items-center gap-3">
+              <Badge variant="secondary" className="rounded-full px-3 py-1">
+                Practical Git learning
+              </Badge>
+              <Badge variant="outline" className="rounded-full px-3 py-1">
+                Browser sandbox
+              </Badge>
+            </div>
+
+            <div className="space-y-5">
+              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl">
+                Learn Git workflows by running the commands yourself.
+              </h1>
+              <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
+                iGITit turns common Git tasks into guided practice. Start with the basics, build muscle memory, and inspect the repo state instead of memorizing isolated commands.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href={isAuthenticated ? "/dashboard" : "/signup"}>
+                  {isAuthenticated ? "Open dashboard" : "Start learning"}
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href={isAuthenticated ? "/learning" : "/sandbox"}>
+                  {isAuthenticated ? "Browse lessons" : "Try sandbox"}
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Card className="border-border/70 bg-card/80">
+                <CardContent className="p-5">
+                  <p className="text-sm text-muted-foreground">Lessons</p>
+                  <p className="mt-2 text-3xl font-semibold">10</p>
+                </CardContent>
+              </Card>
+              <Card className="border-border/70 bg-card/80">
+                <CardContent className="p-5">
+                  <p className="text-sm text-muted-foreground">Core commands</p>
+                  <p className="mt-2 text-3xl font-semibold">9+</p>
+                </CardContent>
+              </Card>
+              <Card className="border-border/70 bg-card/80">
+                <CardContent className="p-5">
+                  <p className="text-sm text-muted-foreground">Mode</p>
+                  <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
+                    <Trophy className="size-4 text-amber-500" />
+                    Hands-on
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button>Start learning</Button>
-            <Button variant="outline">See how it works</Button>
-          </div>
+
+          <Card className="overflow-hidden border-border/70 bg-slate-950 text-slate-100 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.55)]">
+            <CardHeader className="border-b border-slate-800 bg-slate-900/80">
+              <div className="flex items-center gap-2">
+                <span className="size-3 rounded-full bg-rose-500" />
+                <span className="size-3 rounded-full bg-amber-400" />
+                <span className="size-3 rounded-full bg-emerald-500" />
+                <CardTitle className="ml-3 text-sm font-medium text-slate-200">
+                  Practice terminal
+                </CardTitle>
+              </div>
+              <CardDescription className="text-slate-400">
+                Learn the sequence by actually running it.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Terminal className="min-h-96 max-w-none rounded-none border-none bg-transparent shadow-none">
+                <TypingAnimation className="text-white">
+                  $ git status
+                </TypingAnimation>
+
+                <AnimatedSpan className="text-emerald-400">
+                  On branch main
+                </AnimatedSpan>
+
+                <AnimatedSpan className="text-slate-400">
+                  modified: README.md
+                </AnimatedSpan>
+
+                <TypingAnimation className="text-white">
+                  $ git checkout -b feature/navbar
+                </TypingAnimation>
+
+                <AnimatedSpan className="text-sky-400">
+                  Switched to a new branch &apos;feature/navbar&apos;
+                </AnimatedSpan>
+
+                <TypingAnimation className="text-white">
+                  $ git commit -m &quot;add navbar&quot;
+                </TypingAnimation>
+
+                <AnimatedSpan className="text-amber-400">
+                  [feature/navbar 1a2b3c4] add navbar
+                </AnimatedSpan>
+              </Terminal>
+            </CardContent>
+          </Card>
         </section>
 
-        <section className="md:col-span-4">
-          <Terminal className="min-h-80 max-w-none bg-gray-900">
-            <TypingAnimation className="text-white">
-              $ git clone &quot;https://github.com/you/i-git-it.git&quot;
-            </TypingAnimation>
+        <section className="grid gap-4 md:grid-cols-3">
+          {highlights.map((highlight) => {
+            const Icon = highlight.icon
 
-            <AnimatedSpan className="text-green-600">
-              Cloning into igitit...
-            </AnimatedSpan>
-
-            <TypingAnimation className="text-white">
-              $ git checkout -b learn-branching
-            </TypingAnimation>
-
-            <AnimatedSpan className="text-blue-600">
-              Switched to a new branch &apos;learn-branching&apos;
-            </AnimatedSpan>
-
-            <TypingAnimation className="text-white">
-              $ git commit -m &quot;finish first lesson&quot;
-            </TypingAnimation>
-
-            <AnimatedSpan className="text-red-600">
-              [learn-branching 1a2b3c4] finish first lesson
-            </AnimatedSpan>
-          </Terminal>
+            return (
+              <Card key={highlight.title} className="border-border/70 bg-card/85 shadow-sm">
+                <CardHeader className="space-y-3">
+                  <div className="inline-flex size-11 items-center justify-center rounded-2xl border border-border/70 bg-muted/40">
+                    <Icon className="size-5 text-primary" />
+                  </div>
+                  <CardTitle className="text-xl">{highlight.title}</CardTitle>
+                  <CardDescription className="leading-7">
+                    {highlight.description}
+                  </CardDescription>
+                </CardHeader>
+              </Card>
+            )
+          })}
         </section>
       </div>
     </main>

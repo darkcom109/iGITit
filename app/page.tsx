@@ -12,7 +12,7 @@ export default function Home() {
   return (
     <>
       <SiteHeader isAuthenticated={isSignedIn}/>
-      <HeroContent />
+      <HeroContent isAuthenticated={isSignedIn} />
     </>
   )
 }
