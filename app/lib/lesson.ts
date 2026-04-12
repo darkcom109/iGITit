@@ -3,6 +3,18 @@ export interface LessonConversationStep {
   you: string
 }
 
+export type LessonLogoHue =
+  | "sky"
+  | "emerald"
+  | "rose"
+  | "amber"
+  | "purple"
+  | "indigo"
+  | "lime"
+  | "pink"
+  | "cyan"
+  | "violet"
+
 export interface Lesson {
   id: string
   slug: string
@@ -13,6 +25,10 @@ export interface Lesson {
   steps: string[]
   commands: string[]
   conversation: LessonConversationStep[]
+  logo: {
+    initials: string
+    hue: LessonLogoHue
+  }
 }
 
 export const lessons: Lesson[] = [
@@ -43,6 +59,10 @@ export const lessons: Lesson[] = [
         you: "I'll inspect the one-line log to see the latest commits.",
       },
     ],
+    logo: {
+      initials: "ST",
+      hue: "sky",
+    },
   },
   {
     id: "2",
@@ -71,6 +91,10 @@ export const lessons: Lesson[] = [
         you: "I'll commit the staged README with a concise message.",
       },
     ],
+    logo: {
+      initials: "CM",
+      hue: "emerald",
+    },
   },
   {
     id: "3",
@@ -111,6 +135,10 @@ export const lessons: Lesson[] = [
         you: "I'm pushing the branch to origin now.",
       },
     ],
+    logo: {
+      initials: "BR",
+      hue: "rose",
+    },
   },
   {
     id: "4",
@@ -151,6 +179,10 @@ export const lessons: Lesson[] = [
         you: "I'm pushing the docs branch to origin.",
       },
     ],
+    logo: {
+      initials: "SW",
+      hue: "amber",
+    },
   },
   {
     id: "5",
@@ -179,6 +211,10 @@ export const lessons: Lesson[] = [
         you: "I'm creating the fix branch now.",
       },
     ],
+    logo: {
+      initials: "RV",
+      hue: "purple",
+    },
   },
   {
     id: "6",
@@ -213,6 +249,10 @@ export const lessons: Lesson[] = [
         you: "I'm committing the staged work now.",
       },
     ],
+    logo: {
+      initials: "AD",
+      hue: "cyan",
+    },
   },
   {
     id: "7",
@@ -241,6 +281,10 @@ export const lessons: Lesson[] = [
         you: "I'm reading the full log now.",
       },
     ],
+    logo: {
+      initials: "LG",
+      hue: "indigo",
+    },
   },
   {
     id: "8",
@@ -281,6 +325,10 @@ export const lessons: Lesson[] = [
         you: "I'm pushing the branch now.",
       },
     ],
+    logo: {
+      initials: "CL",
+      hue: "pink",
+    },
   },
   {
     id: "9",
@@ -321,6 +369,10 @@ export const lessons: Lesson[] = [
         you: "I'm committing the footer work now.",
       },
     ],
+    logo: {
+      initials: "FT",
+      hue: "lime",
+    },
   },
   {
     id: "10",
@@ -361,6 +413,10 @@ export const lessons: Lesson[] = [
         you: "I'm pushing the branch now.",
       },
     ],
+    logo: {
+      initials: "PR",
+      hue: "violet",
+    },
   },
 ]
 

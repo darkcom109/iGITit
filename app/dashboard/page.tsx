@@ -192,7 +192,7 @@ export default async function DashboardPage() {
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-5 xl:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-2">
               {progressRows.map((progress) => {
                 const lesson = getLessonById(String(progress.lessonId))
                 const lessonTitle = lesson?.title ?? `Lesson ${progress.lessonId}`
@@ -205,12 +205,14 @@ export default async function DashboardPage() {
                 return (
                   <Card
                     key={progress.id}
-                    className="rounded-[1.75rem] border border-border/70 bg-card/95 shadow-sm ring-1 ring-primary/10"
+                    className="h-full rounded-[1.75rem] border border-border/70 bg-card/95 shadow-sm ring-1 ring-primary/10"
                   >
                     <CardHeader className="space-y-4">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <CardTitle className="text-lg leading-tight">{lessonTitle}</CardTitle>
+                        <div className="min-w-0 space-y-2">
+                          <CardTitle className="text-lg leading-tight min-h-[3rem]">
+                            {lessonTitle}
+                          </CardTitle>
                           <CardDescription className="text-sm">
                             {lesson?.summary}
                           </CardDescription>
@@ -224,7 +226,7 @@ export default async function DashboardPage() {
                       </div>
                     </CardHeader>
 
-                    <CardContent className="space-y-4">
+                    <CardContent className="flex flex-1 flex-col justify-between space-y-4">
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-sm text-muted-foreground">
                           <span>Progress</span>
