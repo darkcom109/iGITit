@@ -35,12 +35,12 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Check the current working tree state and tell me what’s changed.",
-        you: "I’m checking the working tree now and will summarize the modified files.",
+        boss: 'Check the current working tree state and tell me what changed. Run `git status`.',
+        you: "I'm checking the working tree now and will summarize the modified files.",
       },
       {
-        boss: "Now review the recent commit history in a compact form.",
-        you: "I’ll inspect the one-line log to see the latest commits.",
+        boss: 'Now review the recent commit history in a compact form. Run `git log --oneline`.',
+        you: "I'll inspect the one-line log to see the latest commits.",
       },
     ],
   },
@@ -63,12 +63,12 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Stage the README changes so they are ready to commit.",
-        you: "I’m staging the README now, then I’ll commit it cleanly.",
+        boss: 'Stage the README changes so they are ready to commit. Run `git add README.md`.',
+        you: "I'm staging the README now, then I'll commit it cleanly.",
       },
       {
-        boss: "Commit the README with a clear message.",
-        you: "I’ll commit the staged README with a concise message.",
+        boss: 'Commit the README with a clear message. Run `git commit -m "update readme"`.',
+        you: "I'll commit the staged README with a concise message.",
       },
     ],
   },
@@ -95,20 +95,20 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Create a new branch for the feature work.",
-        you: "I’m creating the feature branch now.",
+        boss: 'Create a new branch for the feature work. Run `git checkout -b feature/navbar`.',
+        you: "I'm creating the feature branch now.",
       },
       {
-        boss: "Stage your changes once the branch is ready.",
-        you: "I’ll stage the modified files now.",
+        boss: 'Stage your changes once the branch is ready. Run `git add .`.',
+        you: "I'll stage the modified files now.",
       },
       {
-        boss: "Commit with a useful message so the history is clear.",
-        you: "I’m committing with a clear message.",
+        boss: 'Commit with a useful message so the history is clear. Run `git commit -m "add navbar"`.',
+        you: "I'm committing with a clear message.",
       },
       {
-        boss: "Push the branch to origin when you’re done.",
-        you: "I’m pushing the branch to origin now.",
+        boss: 'Push the branch to origin when you are done. Run `git push origin feature/navbar`.',
+        you: "I'm pushing the branch to origin now.",
       },
     ],
   },
@@ -135,20 +135,20 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Use `git switch -c` to create and move onto the docs branch.",
-        you: "I’m switching to the new docs branch.",
+        boss: 'Use `git switch -c` to create and move onto the docs branch. Run `git switch -c feature/docs`.',
+        you: "I'm switching to the new docs branch.",
       },
       {
-        boss: "Stage the README changes once the branch is ready.",
-        you: "I’m staging README now.",
+        boss: 'Stage the README changes once the branch is ready. Run `git add README.md`.',
+        you: "I'm staging README now.",
       },
       {
-        boss: "Commit the staged changes with a good message.",
-        you: "I’m committing the README update.",
+        boss: 'Commit the staged changes with a good message. Run `git commit -m "update docs"`.',
+        you: "I'm committing the README update.",
       },
       {
-        boss: "Push the branch to origin when you’re done.",
-        you: "I’m pushing the docs branch to origin.",
+        boss: 'Push the branch to origin when you are done. Run `git push origin feature/docs`.',
+        you: "I'm pushing the docs branch to origin.",
       },
     ],
   },
@@ -171,12 +171,12 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "List the local branches first so you don’t create a duplicate.",
-        you: "I’m checking the branch list now.",
+        boss: 'List the local branches first so you do not create a duplicate. Run `git branch`.',
+        you: "I'm checking the branch list now.",
       },
       {
-        boss: "Create a new fix branch once you’re sure the name is free.",
-        you: "I’m creating the fix branch now.",
+        boss: 'Create a new fix branch once you are sure the name is free. Run `git checkout -b fix/readme-copy`.',
+        you: "I'm creating the fix branch now.",
       },
     ],
   },
@@ -201,16 +201,16 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Inspect the current repo state first.",
-        you: "I’m checking the status now.",
+        boss: 'Inspect the current repo state first. Run `git status`.',
+        you: "I'm checking the status now.",
       },
       {
-        boss: "Stage all current changes once you know what’s modified.",
-        you: "I’m staging everything now.",
+        boss: 'Stage all current changes once you know what is modified. Run `git add .`.',
+        you: "I'm staging everything now.",
       },
       {
-        boss: "Commit the staged changes when you’re ready.",
-        you: "I’m committing the staged work now.",
+        boss: 'Commit the staged changes when you are ready. Run `git commit -m "polish readme"`.',
+        you: "I'm committing the staged work now.",
       },
     ],
   },
@@ -233,12 +233,12 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Start with the compact history for a quick overview.",
-        you: "I’m checking the one-line log now.",
+        boss: 'Start with the compact history for a quick overview. Run `git log --oneline`.',
+        you: "I'm checking the one-line log now.",
       },
       {
-        boss: "Then inspect the full commit log for the details.",
-        you: "I’m reading the full log now.",
+        boss: 'Then inspect the full commit log for the details. Run `git log`.',
+        you: "I'm reading the full log now.",
       },
     ],
   },
@@ -265,20 +265,20 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Create the cleanup branch for the README work.",
-        you: "I’m creating the cleanup branch now.",
+        boss: 'Create the cleanup branch for the README work. Run `git checkout -b chore/cleanup`.',
+        you: "I'm creating the cleanup branch now.",
       },
       {
-        boss: "Stage the README once the branch is ready.",
-        you: "I’m staging README now.",
+        boss: 'Stage the README once the branch is ready. Run `git add README.md`.',
+        you: "I'm staging README now.",
       },
       {
-        boss: "Commit the cleanup change with a good message.",
-        you: "I’m committing the cleanup change.",
+        boss: 'Commit the cleanup change with a good message. Run `git commit -m "cleanup readme"`.',
+        you: "I'm committing the cleanup change.",
       },
       {
-        boss: "Push the cleanup branch to origin.",
-        you: "I’m pushing the branch now.",
+        boss: 'Push the cleanup branch to origin. Run `git push origin chore/cleanup`.',
+        you: "I'm pushing the branch now.",
       },
     ],
   },
@@ -305,20 +305,20 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Confirm the repo state before creating the footer branch.",
-        you: "I’m checking status now.",
+        boss: 'Confirm the repo state before creating the footer branch. Run `git status`.',
+        you: "I'm checking status now.",
       },
       {
-        boss: "Create the new feature branch once you’re ready.",
-        you: "I’m creating the footer branch.",
+        boss: 'Create the new feature branch once you are ready. Run `git checkout -b feature/footer`.',
+        you: "I'm creating the footer branch.",
       },
       {
-        boss: "Stage all changes for the feature.",
-        you: "I’m staging everything now.",
+        boss: 'Stage all changes for the feature. Run `git add .`.',
+        you: "I'm staging everything now.",
       },
       {
-        boss: "Commit the staged footer changes.",
-        you: "I’m committing the footer work now.",
+        boss: 'Commit the staged footer changes. Run `git commit -m "add footer"`.',
+        you: "I'm committing the footer work now.",
       },
     ],
   },
@@ -345,20 +345,20 @@ export const lessons: Lesson[] = [
     ],
     conversation: [
       {
-        boss: "Create the profile-settings branch for this work.",
-        you: "I’m creating the branch now.",
+        boss: 'Create the profile-settings branch for this work. Run `git checkout -b feature/profile-settings`.',
+        you: "I'm creating the branch now.",
       },
       {
-        boss: "Stage the README changes next.",
-        you: "I’m staging the README now.",
+        boss: 'Stage the README changes next. Run `git add README.md`.',
+        you: "I'm staging the README now.",
       },
       {
-        boss: "Commit the staged change with a clear message.",
-        you: "I’m committing the staged work now.",
+        boss: 'Commit the staged change with a clear message. Run `git commit -m "add profile settings"`.',
+        you: "I'm committing the staged work now.",
       },
       {
-        boss: "Push the branch to origin when done.",
-        you: "I’m pushing the branch now.",
+        boss: 'Push the branch to origin when done. Run `git push origin feature/profile-settings`.',
+        you: "I'm pushing the branch now.",
       },
     ],
   },
