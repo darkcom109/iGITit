@@ -113,22 +113,31 @@ export default async function DashboardPage() {
                 ) : null}
               </div>
 
-              <div className="w-full rounded-[1.75rem] border border-border/70 bg-muted/30 p-5 shadow-sm">
+              <div className="flex min-h-[13rem] w-full flex-col rounded-[1.75rem] border border-border/70 bg-muted/30 p-5 shadow-sm">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                   Course progress
                 </p>
-                <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                  <div>
-                    <p className="text-3xl font-semibold">{completionPercent}%</p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {completedCount} of {totalLessons} lessons completed
-                    </p>
+                <div className="mt-4 flex flex-1 flex-col justify-between gap-6">
+                  <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                    <div>
+                      <p className="text-3xl font-semibold">{completionPercent}%</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {completedCount} of {totalLessons} lessons completed
+                      </p>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      {progressRows.length} tracked / {activeCount} active
+                    </div>
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    {progressRows.length} tracked / {activeCount} active
+
+                  <div className="space-y-3">
+                    <Progress value={completionPercent} className="h-2.5 rounded-full" />
+                    <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                      <span>Started</span>
+                      <span>Mastered</span>
+                    </div>
                   </div>
                 </div>
-                <Progress value={completionPercent} className="mt-4 h-2.5 rounded-full" />
               </div>
             </div>
           </CardHeader>
