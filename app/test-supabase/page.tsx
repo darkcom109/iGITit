@@ -5,8 +5,8 @@ export default async function Page() {
   const cookieStore = await cookies()
   const supabase = createClient(cookieStore)
 
-  const { data: lessons, error } = await supabase
-    .from("lessons")
+  const { data: users, error } = await supabase
+    .from("user")
     .select("*")
 
   if (error) {
@@ -15,8 +15,8 @@ export default async function Page() {
 
   return (
     <ul>
-      {lessons?.map((lesson) => (
-        <li key={lesson.id}>{lesson.title}</li>
+      {users?.map((user) => (
+        <li key={user.id}>{user.username}</li>
       ))}
     </ul>
   )
