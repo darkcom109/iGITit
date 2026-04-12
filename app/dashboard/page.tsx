@@ -50,6 +50,23 @@ export default async function DashboardPage() {
   const activeLesson = activeProgress
     ? getLessonById(String(activeProgress.lessonId))
     : null
+  const completedLessonIds = new Set(
+    progressRows
+      .filter((progress) => progress.status === "completed")
+      .map((progress) => String(progress.lessonId))
+  )
+  const nextLesson =
+    lessons.find((lesson) => !completedLessonIds.has(lesson.id)) ?? null
+  const primaryLessonHref = activeProgress
+    ? `/lesson/${activeProgress.lessonId}`
+    : nextLesson
+      ? `/lesson/${nextLesson.id}`
+      : "/learning"
+  const primaryLessonLabel = activeLesson
+    ? `Continue ${activeLesson.title}`
+    : nextLesson
+      ? `Next Lesson: ${nextLesson.title}`
+      : "Review lessons"
   return (
     <div className="space-y-10">
       <section className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -72,7 +89,7 @@ export default async function DashboardPage() {
                     <CardDescription className="max-w-2xl text-sm leading-7 text-muted-foreground">
                       {progressRows.length === 0
                         ? `You have ${totalLessons} guided Git lessons ready. Start with lesson 1 or open the sandbox to practice freely.`
-                        : `You have completed ${completedCount} of ${totalLessons} lessons. ${activeLesson ? `Next up: ${activeLesson.title}.` : "Review completed lessons or keep practicing in the sandbox."}`}
+                        : `You have completed ${completedCount} of ${totalLessons} lessons. ${activeLesson ? `Next up: ${activeLesson.title}.` : nextLesson ? `Next up: ${nextLesson.title}.` : "You have finished every lesson. Review completed lessons or keep practicing in the sandbox."}`}
                     </CardDescription>
                   ) : (
                     <p className="text-sm text-red-600">{errorMessage}</p>
@@ -82,8 +99,8 @@ export default async function DashboardPage() {
                 {dbUser ? (
                   <div className="flex flex-wrap gap-3">
                     <Button asChild>
-                      <Link href={activeProgress ? `/lesson/${activeProgress.lessonId}` : "/lesson/1"}>
-                        {activeLesson ? `Continue ${activeLesson.title}` : "Start lesson 1"}
+                      <Link href={primaryLessonHref}>
+                        {primaryLessonLabel}
                       </Link>
                     </Button>
                     <Button asChild variant="outline">

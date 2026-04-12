@@ -507,7 +507,7 @@ export default function DisplayLessonStep({
                       placeholder={
                         isComplete
                           ? 'type "again" and press enter'
-                          : "type a git command and press enter"
+                          : "type a git command"
                       }
                       className="h-auto min-w-0 flex-1 border-none bg-transparent pl-1 pr-0 py-0 font-mono text-[13px] text-slate-100 shadow-none ring-0 placeholder:text-slate-600 focus-visible:border-none focus-visible:ring-0"
                       autoComplete="off"
