@@ -108,6 +108,7 @@ export default function DisplayLessonStep({
 
   const isComplete = step >= lesson.steps.length
   const currentCommand = lesson.commands[step]
+  const currentStepTitle = isComplete ? "Lesson complete" : lesson.steps[step]
   const chatStep = Math.min(step, lesson.conversation.length - 1)
   const currentConversation = isComplete
     ? buildCompletedConversation(lesson)
@@ -413,22 +414,20 @@ export default function DisplayLessonStep({
         </CardHeader>
 
         <CardContent className="px-6 pb-6">
-          <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-            <section className="flex h-[22rem] flex-col overflow-hidden rounded-3xl border border-border/70 bg-muted/40 p-0 shadow-sm">
-              <div className="flex items-center rounded-t-3xl border-b border-border/70 bg-slate-950/95 px-5 py-4">
-                <p className="text-sm font-semibold text-slate-100">Scenario</p>
-              </div>
+          <div className="space-y-6">
 
-              <div className="min-h-0 flex-1 space-y-6 overflow-y-auto bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.08),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.08),_transparent_35%)] px-5 py-6">
+            <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+              <section className="flex h-[22rem] flex-col overflow-hidden rounded-3xl border border-border/70 bg-muted/40 p-0 shadow-sm">
+                <div className="flex items-center rounded-t-3xl border-b border-border/70 bg-slate-950/95 px-5 py-4">
+                  <p className="text-sm font-semibold text-slate-100">Scenario</p>
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-6 overflow-y-auto bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.08),_transparent_38%),radial-gradient(circle_at_bottom_right,_rgba(16,185,129,0.08),_transparent_35%)] px-5 py-6">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold text-slate-200">
-                      B
-                    </div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-xs font-semibold text-slate-200">B</div>
                     <div className="max-w-[80%] rounded-[22px] rounded-tl-none bg-slate-800 px-4 py-3 text-sm leading-6 text-slate-100">
                       <p className="font-semibold text-[10px] uppercase tracking-[0.2em] text-slate-400">Boss</p>
-                      <p className="mt-2 whitespace-pre-wrap">
-                        {formatBossText(currentConversation?.boss)}
-                      </p>
+                      <p className="mt-2 whitespace-pre-wrap">{formatBossText(currentConversation?.boss)}</p>
                     </div>
                   </div>
 
@@ -438,98 +437,96 @@ export default function DisplayLessonStep({
                         <p className="font-semibold text-[10px] uppercase tracking-[0.2em] text-slate-800">You</p>
                         <p className="mt-2 whitespace-pre-wrap">{currentConversation?.you}</p>
                       </div>
-                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-xs font-semibold text-slate-950">
-                        Y
-                      </div>
+                      <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500 text-xs font-semibold text-slate-950">Y</div>
                     </div>
                   ) : null}
-              </div>
-            </section>
+                </div>
+              </section>
 
-            <section className="flex h-[22rem] self-start flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0b0d10] text-slate-100 shadow-none">
-              <div className="flex items-center gap-2 border-b border-slate-800 bg-[#11151a] px-4 py-3">
-                <span className="size-3 rounded-full bg-red-500" />
-                <span className="size-3 rounded-full bg-amber-400" />
-                <span className="size-3 rounded-full bg-emerald-500" />
-                <p className="ml-2 font-mono text-xs text-slate-500">{promptPath}</p>
-              </div>
-
-              <div className="flex min-h-0 flex-1 flex-col p-0">
-                <div
-                  ref={terminalViewportRef}
-                  className="min-h-0 flex-1 overflow-y-scroll px-4 py-4 font-mono text-[13px] leading-6 [scrollbar-color:#334155_#0b0d10] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-[#0b0d10] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-[#0b0d10] [&::-webkit-scrollbar-thumb]:bg-slate-700"
-                >
-                  <div className="space-y-3">
-                    {terminalEntries.map((entry, index) =>
-                      entry.type === "command" ? (
-                        <div key={`${entry.command}-${index}`} className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-emerald-400">learner@igitit</span>
-                            <span className="text-slate-600">:</span>
-                            <span className="text-sky-400">{promptPath}</span>
-                            <span className="text-slate-600">$</span>
-                            <span className="text-slate-100">{entry.command}</span>
-                          </div>
-                          {entry.output ? (
-                            <pre
-                              className={cn(
-                                "whitespace-pre-wrap break-words pl-0",
-                                entry.ok ? "text-slate-300" : "text-rose-300"
-                              )}
-                            >
-                              {entry.output}
-                            </pre>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div
-                          key={`${entry.text}-${index}`}
-                          className={cn(
-                            "whitespace-pre-wrap break-words",
-                            entry.tone === "success" && "text-emerald-300",
-                            entry.tone === "error" && "text-rose-300",
-                            entry.tone === "muted" && "text-slate-500",
-                            (!entry.tone || entry.tone === "default") && "text-slate-300"
-                          )}
-                        >
-                          {entry.text}
-                        </div>
-                      )
-                    )}
-
-                    {sandboxStatus === "loading" && terminalEntries.length === 0 ? (
-                      <div className="text-slate-500">Preparing lesson sandbox...</div>
-                    ) : null}
-
-                  </div>
+              <section className="flex h-[22rem] self-start flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0b0d10] text-slate-100 shadow-none">
+                <div className="flex items-center gap-2 border-b border-slate-800 bg-[#11151a] px-4 py-3">
+                  <span className="size-3 rounded-full bg-red-500" />
+                  <span className="size-3 rounded-full bg-amber-400" />
+                  <span className="size-3 rounded-full bg-emerald-500" />
+                  <p className="ml-2 font-mono text-xs text-slate-500">{promptPath}</p>
                 </div>
 
-                <form
-                  onSubmit={handleSubmit}
-                  className="border-t border-slate-800 px-5 py-3"
-                >
-                  <label className="flex min-w-0 items-center gap-2 font-mono text-[13px]">
-                    <span className="shrink-0 text-emerald-400">learner@igitit</span>
-                    <span className="shrink-0 text-slate-600">:</span>
-                    <span className="shrink-0 text-sky-400">{promptPath}</span>
-                    <span className="shrink-0 text-slate-600">$</span>
-                    <Input
-                      value={input}
-                      onChange={(event) => setInput(event.currentTarget.value)}
-                      disabled={sandboxStatus !== "ready"}
-                      placeholder={
-                        isComplete
-                          ? 'type "again" and press enter'
-                          : "type a git command"
-                      }
-                      className="h-auto min-w-0 flex-1 border-none bg-transparent pl-1 pr-0 py-0 font-mono text-[13px] text-slate-100 shadow-none ring-0 placeholder:text-slate-600 focus-visible:border-none focus-visible:ring-0"
-                      autoComplete="off"
-                      spellCheck={false}
-                    />
-                  </label>
-                </form>
-              </div>
-            </section>
+                <div className="flex min-h-0 flex-1 flex-col p-0">
+                  <div
+                    ref={terminalViewportRef}
+                    className="min-h-0 flex-1 overflow-y-scroll px-4 py-4 font-mono text-[13px] leading-6 [scrollbar-color:#334155_#0b0d10] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-[#0b0d10] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-[#0b0d10] [&::-webkit-scrollbar-thumb]:bg-slate-700"
+                  >
+                    <div className="space-y-3">
+                      {terminalEntries.map((entry, index) =>
+                        entry.type === "command" ? (
+                          <div key={`${entry.command}-${index}`} className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-emerald-400">learner@igitit</span>
+                              <span className="text-slate-600">:</span>
+                              <span className="text-sky-400">{promptPath}</span>
+                              <span className="text-slate-600">$</span>
+                              <span className="text-slate-100">{entry.command}</span>
+                            </div>
+                            {entry.output ? (
+                              <pre
+                                className={cn(
+                                  "whitespace-pre-wrap break-words pl-0",
+                                  entry.ok ? "text-slate-300" : "text-rose-300"
+                                )}
+                              >
+                                {entry.output}
+                              </pre>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <div
+                            key={`${entry.text}-${index}`}
+                            className={cn(
+                              "whitespace-pre-wrap break-words",
+                              entry.tone === "success" && "text-emerald-300",
+                              entry.tone === "error" && "text-rose-300",
+                              entry.tone === "muted" && "text-slate-500",
+                              (!entry.tone || entry.tone === "default") && "text-slate-300"
+                            )}
+                          >
+                            {entry.text}
+                          </div>
+                        )
+                      )}
+
+                      {sandboxStatus === "loading" && terminalEntries.length === 0 ? (
+                        <div className="text-slate-500">Preparing lesson sandbox...</div>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <form
+                    onSubmit={handleSubmit}
+                    className="border-t border-slate-800 px-5 py-3"
+                  >
+                    <label className="flex min-w-0 items-center gap-2 font-mono text-[13px]">
+                      <span className="shrink-0 text-emerald-400">learner@igitit</span>
+                      <span className="shrink-0 text-slate-600">:</span>
+                      <span className="shrink-0 text-sky-400">{promptPath}</span>
+                      <span className="shrink-0 text-slate-600">$</span>
+                      <Input
+                        value={input}
+                        onChange={(event) => setInput(event.currentTarget.value)}
+                        disabled={sandboxStatus !== "ready"}
+                        placeholder={
+                          isComplete
+                            ? 'type "again" and press enter'
+                            : "type a git command"
+                        }
+                        className="h-auto min-w-0 flex-1 border-none bg-transparent pl-1 pr-0 py-0 font-mono text-[13px] text-slate-100 shadow-none ring-0 placeholder:text-slate-600 focus-visible:border-none focus-visible:ring-0"
+                        autoComplete="off"
+                        spellCheck={false}
+                      />
+                    </label>
+                  </form>
+                </div>
+              </section>
+            </div>
           </div>
         </CardContent>
       </Card>

@@ -97,54 +97,79 @@ export default async function DashboardPage() {
                 </div>
 
                 {dbUser ? (
-                  <div className="flex flex-wrap gap-3">
-                    <Button asChild>
-                      <Link href={primaryLessonHref}>
-                        {primaryLessonLabel}
-                      </Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <Link href="/learning">Browse lessons</Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <Link href="/sandbox">Open sandbox</Link>
-                    </Button>
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap gap-3">
+                      <Button asChild>
+                        <Link href={primaryLessonHref}>
+                          {primaryLessonLabel}
+                        </Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link href="/learning">Browse lessons</Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link href="/sandbox">Open sandbox</Link>
+                      </Button>
+                    </div>
+                    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.2fr_1fr]">
+                      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-sm text-foreground">
+                        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Current workflow</p>
+                        {activeLesson ? (
+                          <>
+                            <p className="text-3xl mt-4 text-bold font-medium text-foreground">
+                              Step {(activeProgress?.currentStep ?? 0) + 1} of {activeLesson.steps.length}
+                            </p>
+                            <p className="mt-2 text-sm text-muted-foreground">
+                              {activeLesson.steps[activeProgress?.currentStep ?? 0]}
+                            </p>
+                            <p className="mt-3 text-sm font-mono text-foreground">
+                              {activeLesson.commands[activeProgress?.currentStep ?? 0]}
+                            </p>
+                          </>
+                        ) : progressRows.length === 0 ? (
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            Start the first lesson to unlock hands-on Git practice.
+                          </p>
+                        ) : (
+                          <p className="mt-2 text-sm text-muted-foreground">
+                            All lessons completed — feel free to revisit any workflow or use the sandbox.
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex min-h-[13rem] w-full flex-col rounded-[1.75rem] border border-border/70 bg-muted/30 p-5 shadow-sm">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                          Course progress
+                        </p>
+                        <div className="mt-4 flex flex-1 flex-col justify-between gap-6">
+                          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                            <div>
+                              <p className="text-3xl font-semibold">{completionPercent}%</p>
+                              <p className="mt-1 text-sm text-muted-foreground">
+                                {completedCount} of {totalLessons} lessons completed
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="space-y-3">
+                            <Progress
+                              value={completionPercent}
+                              className="h-2.5 rounded-full"
+                              animate
+                            />
+                            <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                              <span>Started</span>
+                              <span>Mastered</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 ) : null}
               </div>
-
-              <div className="flex min-h-[13rem] w-full flex-col rounded-[1.75rem] border border-border/70 bg-muted/30 p-5 shadow-sm">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                  Course progress
-                </p>
-                <div className="mt-4 flex flex-1 flex-col justify-between gap-6">
-                  <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                    <div>
-                      <p className="text-3xl font-semibold">{completionPercent}%</p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {completedCount} of {totalLessons} lessons completed
-                      </p>
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      {progressRows.length} tracked / {activeCount} active
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <Progress
-                      value={completionPercent}
-                      className="h-2.5 rounded-full"
-                      animate
-                    />
-                    <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                      <span>Started</span>
-                      <span>Mastered</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
             </div>
-          </CardHeader>
+            </CardHeader>
         </Card>
 
         {dbUser ? (

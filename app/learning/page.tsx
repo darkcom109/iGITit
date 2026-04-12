@@ -51,6 +51,21 @@ export default async function LearningPage() {
               </p>
             </div>
 
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                <p className="text-sm font-medium text-muted-foreground">Total lessons</p>
+                <p className="mt-3 text-3xl font-semibold">{lessons.length}</p>
+              </div>
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                <p className="text-sm font-medium text-muted-foreground">In progress</p>
+                <p className="mt-3 text-3xl font-semibold">{inProgressLessons}</p>
+              </div>
+              <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
+                <p className="text-sm font-medium text-muted-foreground">Completed</p>
+                <p className="mt-3 text-3xl font-semibold">{completedLessons}</p>
+              </div>
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
               {lessons.map((lesson) => {
                 const progress = progressMap.get(lesson.id)
