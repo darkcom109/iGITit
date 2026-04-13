@@ -3,6 +3,15 @@ export interface LessonConversationStep {
   you: string
 }
 
+export type LessonDifficulty = "easy" | "medium" | "hard"
+
+export interface LessonQuiz {
+  question: string
+  options: string[]
+  correctAnswer: number
+  explanation: string
+}
+
 export type LessonLogoHue =
   | "sky"
   | "emerald"
@@ -29,6 +38,289 @@ export interface Lesson {
     initials: string
     hue: LessonLogoHue
   }
+  isCapstone?: boolean
+}
+
+const lessonDifficultyMap: Record<string, LessonDifficulty> = {
+  "1": "easy",
+  "2": "easy",
+  "3": "easy",
+  "4": "easy",
+  "5": "easy",
+  "6": "easy",
+  "7": "easy",
+  "8": "easy",
+  "9": "easy",
+  "10": "easy",
+  "11": "medium",
+  "12": "medium",
+  "13": "medium",
+  "14": "medium",
+  "15": "medium",
+  "16": "medium",
+  "17": "hard",
+  "18": "hard",
+  "19": "hard",
+  "20": "hard",
+  "21": "hard",
+  "22": "hard",
+  "23": "hard",
+}
+
+const lessonQuizMap: Record<string, LessonQuiz> = {
+  "1": {
+    question: "Which command gives you a compact view of recent commits?",
+    options: [
+      "git log --oneline",
+      "git status",
+      "git diff",
+      "git branch",
+    ],
+    correctAnswer: 0,
+    explanation: "`git log --oneline` shows recent commits in the short one-line format.",
+  },
+  "2": {
+    question: "Which command stages only the README file for commit?",
+    options: [
+      "git add .",
+      "git add README.md",
+      "git commit -m \"update readme\"",
+      "git status",
+    ],
+    correctAnswer: 1,
+    explanation: "`git add README.md` stages that specific file instead of everything in the repo.",
+  },
+  "3": {
+    question: "Which command in this workflow sends the feature branch to origin?",
+    options: [
+      "git checkout -b feature/navbar",
+      "git add .",
+      "git commit -m \"add navbar\"",
+      "git push origin feature/navbar",
+    ],
+    correctAnswer: 3,
+    explanation: "`git push origin feature/navbar` publishes that branch to the remote named origin.",
+  },
+  "4": {
+    question: "What does `git switch -c feature/docs` do?",
+    options: [
+      "Deletes the docs branch",
+      "Creates the docs branch and switches to it",
+      "Pushes the docs branch to origin",
+      "Stages README.md",
+    ],
+    correctAnswer: 1,
+    explanation: "`git switch -c ...` creates a new branch and moves you onto it in one step.",
+  },
+  "5": {
+    question: "Which command lists your local branches before you create a new one?",
+    options: [
+      "git log",
+      "git branch",
+      "git remote -v",
+      "git diff",
+    ],
+    correctAnswer: 1,
+    explanation: "`git branch` shows the local branch list so you can avoid duplicate names.",
+  },
+  "6": {
+    question: "Which command stages all tracked changes in the current directory tree?",
+    options: [
+      "git add .",
+      "git add README.md",
+      "git diff --staged",
+      "git status",
+    ],
+    correctAnswer: 0,
+    explanation: "`git add .` stages the current changed files under the working directory path.",
+  },
+  "7": {
+    question: "Which command shows the full commit log instead of the compact version?",
+    options: [
+      "git log",
+      "git log --oneline",
+      "git status",
+      "git branch",
+    ],
+    correctAnswer: 0,
+    explanation: "`git log` shows the fuller commit details, while `git log --oneline` is compact.",
+  },
+  "8": {
+    question: "Which command creates the cleanup branch in this workflow?",
+    options: [
+      "git checkout -b chore/cleanup",
+      "git add README.md",
+      "git commit -m \"cleanup readme\"",
+      "git push origin chore/cleanup",
+    ],
+    correctAnswer: 0,
+    explanation: "`git checkout -b chore/cleanup` creates the branch and switches onto it.",
+  },
+  "9": {
+    question: "Why do you run `git status` before creating `feature/footer`?",
+    options: [
+      "To stage everything automatically",
+      "To inspect the current working tree before branching",
+      "To delete the current branch",
+      "To push the branch to origin",
+    ],
+    correctAnswer: 1,
+    explanation: "`git status` helps you inspect the working tree before starting the feature flow.",
+  },
+  "10": {
+    question: "Which command in this lesson publishes the `feature/profile-settings` branch?",
+    options: [
+      "git add README.md",
+      "git commit -m \"add profile settings\"",
+      "git push origin feature/profile-settings",
+      "git checkout -b feature/profile-settings",
+    ],
+    correctAnswer: 2,
+    explanation: "The push command is what sends the local feature branch to origin.",
+  },
+  "11": {
+    question: "Which command lets you inspect the configured remotes before pulling?",
+    options: [
+      "git branch -a",
+      "git remote -v",
+      "git pull origin main",
+      "git log",
+    ],
+    correctAnswer: 1,
+    explanation: "`git remote -v` shows the remote names and URLs for fetch and push.",
+  },
+  "12": {
+    question: "Which command shows the unstaged line-by-line changes in your working tree?",
+    options: [
+      "git status",
+      "git diff",
+      "git diff --staged",
+      "git log --oneline",
+    ],
+    correctAnswer: 1,
+    explanation: "`git diff` compares your unstaged working tree changes against HEAD.",
+  },
+  "13": {
+    question: "Which command verifies exactly what is staged before you commit?",
+    options: [
+      "git diff",
+      "git status",
+      "git diff --staged",
+      "git remote -v",
+    ],
+    correctAnswer: 2,
+    explanation: "`git diff --staged` shows what is already in the index and ready to commit.",
+  },
+  "14": {
+    question: "What does `git restore README.md` do in this lesson?",
+    options: [
+      "Stages README.md",
+      "Commits README.md",
+      "Discards the unstaged README changes",
+      "Pushes README.md to origin",
+    ],
+    correctAnswer: 2,
+    explanation: "`git restore README.md` resets that file back to the last committed version in the working tree.",
+  },
+  "15": {
+    question: "Which command renames your current branch?",
+    options: [
+      "git branch -m feature/auth-ui",
+      "git switch main",
+      "git branch -d feature/auth-ui",
+      "git checkout -b feature/auth-ui",
+    ],
+    correctAnswer: 0,
+    explanation: "`git branch -m <new-name>` renames the branch you are currently on.",
+  },
+  "16": {
+    question: "Why would you run `git fetch origin` before `git branch -a`?",
+    options: [
+      "To merge remote changes immediately",
+      "To update remote refs before inspecting the full branch list",
+      "To delete stale branches",
+      "To stage remote changes",
+    ],
+    correctAnswer: 1,
+    explanation: "Fetching updates the remote refs locally so `git branch -a` shows the latest branch picture.",
+  },
+  "17": {
+    question: "Why do you switch to `main` before running `git merge feature/navbar`?",
+    options: [
+      "Because merge only works on the branch receiving the changes",
+      "Because push requires main first",
+      "Because status does not work on feature branches",
+      "Because it stages your files automatically",
+    ],
+    correctAnswer: 0,
+    explanation: "You merge while checked out on the branch that should receive the incoming changes.",
+  },
+  "18": {
+    question: "What does `git branch -d feature/navbar` do after a successful merge?",
+    options: [
+      "Pushes the branch to origin",
+      "Deletes the merged local branch",
+      "Restores the branch from origin",
+      "Renames the branch",
+    ],
+    correctAnswer: 1,
+    explanation: "`git branch -d ...` deletes the local branch after it has been merged.",
+  },
+  "19": {
+    question: "Why would you use `git stash push -m \"wip before urgent fix\"`?",
+    options: [
+      "To publish unfinished work to origin",
+      "To temporarily save local changes without committing them",
+      "To delete unfinished changes forever",
+      "To merge the current branch into main",
+    ],
+    correctAnswer: 1,
+    explanation: "Stash saves unfinished work aside so you can switch context without committing it.",
+  },
+  "20": {
+    question: "What does `git stash pop` do after you inspect the stash list?",
+    options: [
+      "Deletes the whole repo state",
+      "Creates a new stash entry",
+      "Restores the latest stash into the working tree and drops it",
+      "Pushes the stash to origin",
+    ],
+    correctAnswer: 2,
+    explanation: "`git stash pop` reapplies the latest stash and removes that stash entry.",
+  },
+  "21": {
+    question: "In the feature delivery capstone, which command actually publishes the branch to origin?",
+    options: [
+      "git add .",
+      'git commit -m "add navbar"',
+      "git push origin feature/navbar",
+      "git status",
+    ],
+    correctAnswer: 2,
+    explanation: "`git push origin feature/navbar` is the step that publishes the local feature branch to the remote.",
+  },
+  "22": {
+    question: "Why do you run `git fetch origin` before checking all branches in the remote sync capstone?",
+    options: [
+      "To update remote refs locally before reviewing the full branch picture",
+      "To rename the current branch",
+      "To stage incoming changes automatically",
+      "To delete stale branches from the remote",
+    ],
+    correctAnswer: 0,
+    explanation: "Fetching refreshes your local view of remote refs so branch inspection is based on current remote data.",
+  },
+  "23": {
+    question: "After a successful merge capstone, why is `git branch -d feature/navbar` the right cleanup step?",
+    options: [
+      "It renames the merged branch for later use",
+      "It deletes the merged local feature branch that is no longer needed",
+      "It pushes the merged branch back to origin",
+      "It resets main to the feature branch commit",
+    ],
+    correctAnswer: 1,
+    explanation: "Once the feature branch is merged, deleting the local branch is a normal cleanup step.",
+  },
 }
 
 export const lessons: Lesson[] = [
@@ -780,10 +1072,159 @@ export const lessons: Lesson[] = [
       hue: "violet",
     },
   },
+  {
+    id: "21",
+    slug: "capstone-ship-feature-branch",
+    title: "Capstone: Ship a feature branch",
+    summary: "Finish a full feature-branch workflow without direct command hints.",
+    scenario:
+      "You have enough Git basics now. Take a small feature from inspection through remote publication using the workflow you have already practiced.",
+    goal:
+      "Inspect the repo, create the feature branch, stage the work, commit it, and publish the branch.",
+    steps: [
+      "Inspect the current repo state before starting the feature work",
+      "Create and move onto the feature branch for the navbar work",
+      "Stage the working tree changes",
+      "Commit the staged work with the navbar message",
+      "Publish the feature branch to origin",
+    ],
+    commands: [
+      "git status",
+      "git checkout -b feature/navbar",
+      "git add .",
+      'git commit -m "add navbar"',
+      "git push origin feature/navbar",
+    ],
+    conversation: [
+      {
+        boss: "You are on your own for this one. Ship the navbar work from local changes to a published remote feature branch. I am not giving you the command sequence.",
+        you: "I'll work through the full branch workflow from memory.",
+      },
+      {
+        boss: "Now move the navbar work onto its own feature branch instead of using main.",
+        you: "I'll create the feature branch and continue there.",
+      },
+      {
+        boss: "Get the current changes into the index so they are ready to commit.",
+        you: "I'll stage the working tree changes now.",
+      },
+      {
+        boss: "Record the navbar work in history with a clear commit message that describes what changed.",
+        you: "I'll commit the staged work with a sensible message.",
+      },
+      {
+        boss: "Finish the workflow by publishing the feature branch to origin.",
+        you: "I'll publish the branch to the remote now.",
+      },
+    ],
+    logo: {
+      initials: "CP",
+      hue: "indigo",
+    },
+    isCapstone: true,
+  },
+  {
+    id: "22",
+    slug: "capstone-sync-with-origin",
+    title: "Capstone: Sync with origin",
+    summary: "Handle remote inspection and syncing from memory with no inline hints.",
+    scenario:
+      "You have been asked to confirm the remote setup, refresh your remote refs, inspect the full branch picture, and make sure main is up to date.",
+    goal:
+      "Inspect remotes, fetch from origin, review all branches, and pull the latest main branch.",
+    steps: [
+      "Inspect the configured remotes",
+      "Refresh the remote refs from origin",
+      "Review the full local and remote branch picture",
+      "Pull the latest changes from origin/main",
+    ],
+    commands: [
+      "git remote -v",
+      "git fetch origin",
+      "git branch -a",
+      "git pull origin main",
+    ],
+    conversation: [
+      {
+        boss: "Treat this like a real sync task. Verify the remote setup, refresh your remote refs, inspect the branch picture, and make sure main is up to date without step-by-step prompting.",
+        you: "I'll work through the remote sync flow from memory.",
+      },
+      {
+        boss: "Refresh your view of the remote branches before you inspect them.",
+        you: "I'll update the remote refs now.",
+      },
+      {
+        boss: "Now review the full branch picture, including the remote branches.",
+        you: "I'll inspect the combined local and remote branch list.",
+      },
+      {
+        boss: "Once you have confirmed the setup, update main with the latest changes from origin.",
+        you: "I'll pull the latest main branch changes now.",
+      },
+    ],
+    logo: {
+      initials: "SO",
+      hue: "cyan",
+    },
+    isCapstone: true,
+  },
+  {
+    id: "23",
+    slug: "capstone-merge-and-clean-up",
+    title: "Capstone: Merge and clean up",
+    summary: "Run a branch cleanup workflow end to end with only high-level guidance.",
+    scenario:
+      "A teammate finished the navbar work on a feature branch. Your job is to inspect the branch list, merge that work into main, and clean up the merged branch afterward.",
+    goal:
+      "Inspect branches, merge the feature branch into main, delete the merged branch, and confirm cleanup.",
+    steps: [
+      "Inspect the available local branches before the merge",
+      "Merge the navbar feature branch into main",
+      "Delete the merged local feature branch",
+      "Confirm the branch list after cleanup",
+    ],
+    commands: [
+      "git branch",
+      "git merge feature/navbar",
+      "git branch -d feature/navbar",
+      "git branch",
+    ],
+    conversation: [
+      {
+        boss: "The navbar work is ready. Fold it into main and leave the local branch list clean when you are done. You need to decide the command order yourself.",
+        you: "I'll handle the merge and cleanup sequence from memory.",
+      },
+      {
+        boss: "Bring the navbar branch into main now that the work is ready.",
+        you: "I'll merge the feature work into main.",
+      },
+      {
+        boss: "Clean up the merged feature branch so the local branch list stays tidy.",
+        you: "I'll remove the merged local branch.",
+      },
+      {
+        boss: "Verify the branch list one more time so we know the cleanup is done.",
+        you: "I'll confirm the final branch state now.",
+      },
+    ],
+    logo: {
+      initials: "MC",
+      hue: "amber",
+    },
+    isCapstone: true,
+  },
 ]
 
 export function getLessonById(id: string) {
   return lessons.find((lesson) => lesson.id === id)
+}
+
+export function getLessonDifficulty(id: string): LessonDifficulty {
+  return lessonDifficultyMap[id] ?? "easy"
+}
+
+export function getLessonQuiz(id: string): LessonQuiz {
+  return lessonQuizMap[id]
 }
 
 export type LessonStatus = "not_started" | "in_progress" | "completed"
@@ -796,6 +1237,19 @@ export function formatLessonStatus(status: string) {
       return "In progress"
     case "completed":
       return "Completed"
+    default:
+      return "Unknown"
+  }
+}
+
+export function formatLessonDifficulty(difficulty: LessonDifficulty) {
+  switch (difficulty) {
+    case "easy":
+      return "Easy"
+    case "medium":
+      return "Medium"
+    case "hard":
+      return "Hard"
     default:
       return "Unknown"
   }

@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { UserButton } from "@clerk/nextjs"
-import { BookOpen, LayoutDashboard, Menu, Terminal, TestTube2 } from "lucide-react"
+import { UserButton, SignOutButton } from "@clerk/nextjs"
+import { Award, BookOpen, LayoutDashboard, Menu, Terminal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -29,13 +29,12 @@ interface NavigationItem {
 const authenticatedNavigation: NavigationItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/learning", label: "Lessons", icon: BookOpen },
-  { href: "/sandbox", label: "Sandbox", icon: TestTube2 },
+  { href: "/achievements", label: "Achievements", icon: Award },
 ]
 
 const guestNavigation: NavigationItem[] = [
   { href: "/", label: "Home", icon: LayoutDashboard },
   { href: "/signup", label: "Start", icon: BookOpen },
-  { href: "/sandbox", label: "Sandbox", icon: TestTube2 },
 ]
 
 export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
@@ -141,7 +140,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
           {isAuthenticated ? (
             <>
               <Button asChild variant="outline" className="hidden md:inline-flex">
-                <Link href="/learning">Open lessons</Link>
+                <SignOutButton />
               </Button>
               <UserButton
                 appearance={{

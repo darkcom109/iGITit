@@ -1,15 +1,298 @@
 import LightningFS from "@isomorphic-git/lightning-fs"
 import * as git from "isomorphic-git"
 
-const SANDBOX_DIR = "/repos/lesson-1"
-const SANDBOX_NAME = "igitit-lesson-1"
-const README_PATH = `${SANDBOX_DIR}/README.md`
-const README_BASE = "# iGITit Sandbox\n\nThis repo was created in the browser.\n"
-const README_DIRTY = `${README_BASE}\nNavbar notes added.\n`
+const SANDBOX_ROOT_DIR = "/repos"
+
+type SandboxProfileId =
+  | "default"
+  | "frontend-dirty"
+  | "frontend-clean"
+  | "docs-dirty"
+  | "readme-focused"
+  | "stash-dirty"
+  | "stash-saved"
+
+interface SandboxFixture {
+  trackedFiles: Record<string, string>
+  workingTreeFiles?: Record<string, string>
+  branchSeedFiles?: Record<string, string>
+  stashFiles?: Record<string, string>
+  initialStashes?: string[]
+}
+
+const DEFAULT_TRACKED_FILES = {
+  "README.md": "# iGITit Sandbox\n\nThis repo was created in the browser.\n",
+}
+
+const FRONTEND_TRACKED_FILES = {
+  "README.md": "# iGITit Frontend Sandbox\n\nPractice repo for Git workflows.\n",
+  "package.json": [
+    "{",
+    '  "name": "igitit-frontend",',
+    '  "private": true,',
+    '  "scripts": {',
+    '    "dev": "next dev",',
+    '    "build": "next build"',
+    "  }",
+    "}",
+  ].join("\n"),
+  "src/app.tsx": [
+    "export default function App() {",
+    "  return (",
+    '    <main className=\"app-shell\">',
+    '      <h1>iGITit Dashboard</h1>',
+    "    </main>",
+    "  )",
+    "}",
+  ].join("\n"),
+  "src/components/Navbar.tsx": [
+    "export function Navbar() {",
+    "  return (",
+    '    <nav className=\"navbar\">',
+    '      <a href=\"/dashboard\">Dashboard</a>',
+    '      <a href=\"/learning\">Learning</a>',
+    "    </nav>",
+    "  )",
+    "}",
+  ].join("\n"),
+  "src/components/Footer.tsx": [
+    "export function Footer() {",
+    '  return <footer className=\"footer\">Built for Git practice.</footer>',
+    "}",
+  ].join("\n"),
+  "styles/globals.css": [
+    "body {",
+    "  margin: 0;",
+    '  font-family: "Geist", sans-serif;',
+    "}",
+    "",
+    ".navbar {",
+    "  display: flex;",
+    "  gap: 1rem;",
+    "}",
+  ].join("\n"),
+  "public/logo.svg": "<svg viewBox=\"0 0 120 24\"></svg>",
+}
+
+const FRONTEND_DIRTY_FILES = {
+  "src/components/Navbar.tsx": [
+    "export function Navbar() {",
+    "  return (",
+    '    <nav className=\"navbar\">',
+    '      <a href=\"/dashboard\">Dashboard</a>',
+    '      <a href=\"/learning\">Learning</a>',
+    '      <a href=\"/achievements\">Achievements</a>',
+    "    </nav>",
+    "  )",
+    "}",
+  ].join("\n"),
+}
+
+const DOCS_TRACKED_FILES = {
+  "README.md": "# iGITit Docs Sandbox\n\nReference material for the team.\n",
+  "docs/release-checklist.md": [
+    "# Release checklist",
+    "",
+    "- Run tests",
+    "- Verify environment variables",
+    "- Publish release notes",
+  ].join("\n"),
+  "docs/changelog.md": [
+    "# Changelog",
+    "",
+    "## Unreleased",
+    "- Prepare release summary",
+  ].join("\n"),
+  "src/components/Header.tsx": [
+    "export function Header() {",
+    '  return <header className=\"header\">Project docs</header>',
+    "}",
+  ].join("\n"),
+}
+
+const DOCS_DIRTY_FILES = {
+  "README.md": [
+    "# iGITit Docs Sandbox",
+    "",
+    "Reference material for the team.",
+    "",
+    "Updated release wording for the docs pass.",
+  ].join("\n"),
+  "docs/release-checklist.md": [
+    "# Release checklist",
+    "",
+    "- Run tests",
+    "- Verify environment variables",
+    "- Publish release notes",
+    "- Confirm the onboarding screenshots are current",
+  ].join("\n"),
+}
+
+const README_FOCUSED_DIRTY_FILES = {
+  "README.md": [
+    "# iGITit Docs Sandbox",
+    "",
+    "Reference material for the team.",
+    "",
+    "Temporary README note to discard.",
+  ].join("\n"),
+}
+
+const STASH_TRACKED_FILES = {
+  "README.md": "# iGITit Support Sandbox\n\nUsed for stash practice.\n",
+  "src/pages/dashboard.tsx": [
+    "export default function DashboardPage() {",
+    "  return (",
+    '    <section className=\"dashboard-layout\">',
+    '      <h2>Support overview</h2>',
+    "    </section>",
+    "  )",
+    "}",
+  ].join("\n"),
+  "src/components/SupportPanel.tsx": [
+    "export function SupportPanel() {",
+    '  return <aside className=\"support-panel\">Open tickets</aside>',
+    "}",
+  ].join("\n"),
+  "styles/dashboard.css": [
+    ".dashboard-layout {",
+    "  display: grid;",
+    "  gap: 1.5rem;",
+    "}",
+  ].join("\n"),
+}
+
+const STASH_DIRTY_FILES = {
+  "src/pages/dashboard.tsx": [
+    "export default function DashboardPage() {",
+    "  return (",
+    '    <section className=\"dashboard-layout\">',
+    '      <h2>Support overview</h2>',
+    '      <p>Urgent incident banner added for triage.</p>',
+    "    </section>",
+    "  )",
+    "}",
+  ].join("\n"),
+  "styles/dashboard.css": [
+    ".dashboard-layout {",
+    "  display: grid;",
+    "  gap: 1.5rem;",
+    "}",
+    "",
+    ".incident-banner {",
+    "  border-left: 4px solid #f97316;",
+    "}",
+  ].join("\n"),
+}
+
+const SANDBOX_FIXTURES: Record<SandboxProfileId, SandboxFixture> = {
+  default: {
+    trackedFiles: DEFAULT_TRACKED_FILES,
+    workingTreeFiles: {
+      "README.md": [
+        "# iGITit Sandbox",
+        "",
+        "This repo was created in the browser.",
+        "",
+        "Navbar notes added.",
+      ].join("\n"),
+    },
+    branchSeedFiles: {
+      "README.md": [
+        "# iGITit Sandbox",
+        "",
+        "This repo was created in the browser.",
+        "",
+        "Feature branch work for the navbar lesson.",
+      ].join("\n"),
+    },
+    stashFiles: {
+      "README.md": [
+        "# iGITit Sandbox",
+        "",
+        "This repo was created in the browser.",
+        "",
+        "Navbar notes added.",
+      ].join("\n"),
+    },
+  },
+  "frontend-dirty": {
+    trackedFiles: FRONTEND_TRACKED_FILES,
+    workingTreeFiles: FRONTEND_DIRTY_FILES,
+    branchSeedFiles: {
+      "src/components/Navbar.tsx": [
+        "export function Navbar() {",
+        "  return (",
+        '    <nav className=\"navbar\">',
+        '      <a href=\"/dashboard\">Dashboard</a>',
+        '      <a href=\"/learning\">Learning</a>',
+        '      <a href=\"/achievements\">Achievements</a>',
+        '      <a href=\"/profile\">Profile</a>',
+        "    </nav>",
+        "  )",
+        "}",
+      ].join("\n"),
+    },
+  },
+  "frontend-clean": {
+    trackedFiles: FRONTEND_TRACKED_FILES,
+    branchSeedFiles: {
+      "src/components/Navbar.tsx": [
+        "export function Navbar() {",
+        "  return (",
+        '    <nav className=\"navbar\">',
+        '      <a href=\"/dashboard\">Dashboard</a>',
+        '      <a href=\"/learning\">Learning</a>',
+        '      <a href=\"/achievements\">Achievements</a>',
+        '      <a href=\"/profile\">Profile</a>',
+        "    </nav>",
+        "  )",
+        "}",
+      ].join("\n"),
+    },
+  },
+  "docs-dirty": {
+    trackedFiles: DOCS_TRACKED_FILES,
+    workingTreeFiles: DOCS_DIRTY_FILES,
+  },
+  "readme-focused": {
+    trackedFiles: DOCS_TRACKED_FILES,
+    workingTreeFiles: README_FOCUSED_DIRTY_FILES,
+  },
+  "stash-dirty": {
+    trackedFiles: STASH_TRACKED_FILES,
+    workingTreeFiles: STASH_DIRTY_FILES,
+    stashFiles: STASH_DIRTY_FILES,
+  },
+  "stash-saved": {
+    trackedFiles: STASH_TRACKED_FILES,
+    stashFiles: STASH_DIRTY_FILES,
+    initialStashes: ["wip before urgent fix"],
+  },
+}
+
+const LESSON_SANDBOX_PROFILES: Partial<Record<string, SandboxProfileId>> = {
+  "1": "frontend-dirty",
+  "3": "frontend-dirty",
+  "11": "frontend-clean",
+  "12": "docs-dirty",
+  "13": "docs-dirty",
+  "14": "readme-focused",
+  "15": "frontend-clean",
+  "16": "frontend-clean",
+  "17": "frontend-clean",
+  "18": "frontend-clean",
+  "19": "stash-dirty",
+  "20": "stash-saved",
+  "21": "frontend-dirty",
+  "22": "frontend-clean",
+  "23": "frontend-clean",
+}
 
 export interface GitSandboxInstance {
   fs: LightningFS
   dir: string
+  fixture: SandboxFixture
 }
 
 export interface GitCommandResult {
@@ -24,52 +307,139 @@ export interface GitCommandInput {
 
 type StatusRow = [string, 0 | 1, 0 | 1 | 2, 0 | 1 | 2 | 3]
 
-export async function initialiseSandbox(): Promise<GitSandboxInstance> {
-  const fs = new LightningFS(SANDBOX_NAME, { wipe: true })
+function getSandboxProfileId(lessonId: string): SandboxProfileId {
+  return LESSON_SANDBOX_PROFILES[lessonId] ?? "default"
+}
+
+function getSandboxFixture(lessonId: string): SandboxFixture {
+  return SANDBOX_FIXTURES[getSandboxProfileId(lessonId)]
+}
+
+function getSandboxDir(lessonId: string) {
+  return `${SANDBOX_ROOT_DIR}/lesson-${lessonId}`
+}
+
+function getSandboxName(lessonId: string) {
+  return `igitit-lesson-${lessonId}`
+}
+
+function getAbsolutePath(dir: string, filepath: string) {
+  return `${dir}/${filepath}`
+}
+
+function getDirectoryPath(filepath: string) {
+  const lastSlashIndex = filepath.lastIndexOf("/")
+  return lastSlashIndex > 0 ? filepath.slice(0, lastSlashIndex) : ""
+}
+
+async function ensureDirectory(
+  pfs: LightningFS["promises"],
+  directoryPath: string
+): Promise<void> {
+  const parts = directoryPath.split("/").filter(Boolean)
+  let currentPath = ""
+
+  for (const part of parts) {
+    currentPath = `${currentPath}/${part}`
+
+    try {
+      await pfs.mkdir(currentPath)
+    } catch {
+      // Directory already exists in LightningFS.
+    }
+  }
+}
+
+async function writeFiles(
+  fs: LightningFS,
+  dir: string,
+  files: Record<string, string>
+): Promise<void> {
+  for (const [filepath, content] of Object.entries(files)) {
+    const absolutePath = getAbsolutePath(dir, filepath)
+    await ensureDirectory(fs.promises, getDirectoryPath(absolutePath))
+    await fs.promises.writeFile(absolutePath, content)
+  }
+}
+
+function getTrackedFilepaths(sandbox: GitSandboxInstance) {
+  return Object.keys(sandbox.fixture.trackedFiles)
+}
+
+function getInitialWorkingTreeFiles(sandbox: GitSandboxInstance) {
+  return sandbox.fixture.workingTreeFiles ?? {}
+}
+
+function getBranchSeedFiles(sandbox: GitSandboxInstance) {
+  return sandbox.fixture.branchSeedFiles ?? getInitialWorkingTreeFiles(sandbox)
+}
+
+function getStashFiles(sandbox: GitSandboxInstance) {
+  return sandbox.fixture.stashFiles ?? getInitialWorkingTreeFiles(sandbox)
+}
+
+export async function initialiseSandbox(lessonId = "1"): Promise<GitSandboxInstance> {
+  const fixture = getSandboxFixture(lessonId)
+  const dir = getSandboxDir(lessonId)
+  const fs = new LightningFS(getSandboxName(lessonId), { wipe: true })
   const pfs = fs.promises
 
-  await pfs.mkdir("/repos")
-  await pfs.mkdir(SANDBOX_DIR)
+  await ensureDirectory(pfs, SANDBOX_ROOT_DIR)
+  await ensureDirectory(pfs, dir)
 
   await git.init({
     fs,
-    dir: SANDBOX_DIR,
+    dir,
     defaultBranch: "main",
   })
 
   await git.setConfig({
     fs,
-    dir: SANDBOX_DIR,
+    dir,
     path: "user.name",
     value: "iGITit Learner",
   })
 
   await git.setConfig({
     fs,
-    dir: SANDBOX_DIR,
+    dir,
     path: "user.email",
     value: "learner@example.com",
   })
 
-  await pfs.writeFile(README_PATH, README_BASE)
+  await writeFiles(fs, dir, fixture.trackedFiles)
 
-  await git.add({
-    fs,
-    dir: SANDBOX_DIR,
-    filepath: "README.md",
-  })
+  for (const filepath of Object.keys(fixture.trackedFiles)) {
+    await git.add({
+      fs,
+      dir,
+      filepath,
+    })
+  }
 
   await git.commit({
     fs,
-    dir: SANDBOX_DIR,
+    dir,
     message: "initial commit",
   })
 
-  await pfs.writeFile(README_PATH, README_DIRTY)
+  if (fixture.workingTreeFiles) {
+    await writeFiles(fs, dir, fixture.workingTreeFiles)
+  }
+
+  await saveStoredStashes(
+    {
+      fs,
+      dir,
+      fixture,
+    },
+    fixture.initialStashes ?? []
+  )
 
   return {
     fs,
-    dir: SANDBOX_DIR,
+    dir,
+    fixture,
   }
 }
 
@@ -99,6 +469,21 @@ async function getCurrentBranchName(sandbox: GitSandboxInstance): Promise<string
   return branch ?? "HEAD"
 }
 
+async function getBranchOid(
+  sandbox: GitSandboxInstance,
+  branchName: string
+): Promise<string | null> {
+  try {
+    return await git.resolveRef({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+      ref: branchName,
+    })
+  } catch {
+    return null
+  }
+}
+
 async function readFileIfExists(fs: LightningFS, filepath: string): Promise<string | null> {
   try {
     const data = await fs.promises.readFile(filepath, "utf8")
@@ -108,17 +493,35 @@ async function readFileIfExists(fs: LightningFS, filepath: string): Promise<stri
   }
 }
 
-async function writeReadme(sandbox: GitSandboxInstance, content: string): Promise<void> {
-  await sandbox.fs.promises.writeFile(README_PATH, content)
+async function readWorkingTreeFile(
+  sandbox: GitSandboxInstance,
+  filepath: string
+): Promise<string | null> {
+  return readFileIfExists(sandbox.fs, getAbsolutePath(sandbox.dir, filepath))
 }
 
-async function getHeadReadme(sandbox: GitSandboxInstance): Promise<string | null> {
+async function writeWorkingTreeFile(
+  sandbox: GitSandboxInstance,
+  filepath: string,
+  content: string
+): Promise<void> {
+  await ensureDirectory(
+    sandbox.fs.promises,
+    getDirectoryPath(getAbsolutePath(sandbox.dir, filepath))
+  )
+  await sandbox.fs.promises.writeFile(getAbsolutePath(sandbox.dir, filepath), content)
+}
+
+async function getHeadFileContent(
+  sandbox: GitSandboxInstance,
+  filepath: string
+): Promise<string | null> {
   try {
     const { blob } = await git.readBlob({
       fs: sandbox.fs,
       dir: sandbox.dir,
       oid: "HEAD",
-      filepath: "README.md",
+      filepath,
     })
 
     return new TextDecoder().decode(blob)
@@ -127,20 +530,11 @@ async function getHeadReadme(sandbox: GitSandboxInstance): Promise<string | null
   }
 }
 
-async function isReadmeStaged(sandbox: GitSandboxInstance): Promise<boolean> {
-  const matrix = await git.statusMatrix({
-    fs: sandbox.fs,
-    dir: sandbox.dir,
-  })
-
-  const readme = matrix.find((row) => row[0] === "README.md") as StatusRow | undefined
-  if (!readme) return false
-
-  const [, , , stage] = readme
-  return stage === 2 || stage === 3
-}
-
-function buildSimpleReadmeDiff(beforeText: string, afterText: string): string {
+function buildSimpleDiff(
+  filepath: string,
+  beforeText: string,
+  afterText: string
+): string {
   const beforeLines = beforeText.split("\n")
   const afterLines = afterText.split("\n")
 
@@ -148,38 +542,63 @@ function buildSimpleReadmeDiff(beforeText: string, afterText: string): string {
   const added = afterLines.filter((line) => !beforeLines.includes(line) && line.length > 0)
 
   return [
-    "diff --git a/README.md b/README.md",
-    "--- a/README.md",
-    "+++ b/README.md",
+    `diff --git a/${filepath} b/${filepath}`,
+    `--- a/${filepath}`,
+    `+++ b/${filepath}`,
     "@@",
     ...removed.map((line) => `-${line}`),
     ...added.map((line) => `+${line}`),
   ].join("\n")
 }
 
-async function getWorkingTreeDiff(sandbox: GitSandboxInstance): Promise<string> {
-  const headReadme = await getHeadReadme(sandbox)
-  const worktreeReadme = await readFileIfExists(sandbox.fs, README_PATH)
+async function buildDiffForFilepaths(
+  sandbox: GitSandboxInstance,
+  filepaths: string[]
+): Promise<string> {
+  const diffChunks: string[] = []
 
-  if (headReadme === null || worktreeReadme === null || headReadme === worktreeReadme) {
-    return ""
+  for (const filepath of filepaths) {
+    const headContent = await getHeadFileContent(sandbox, filepath)
+    const worktreeContent = await readWorkingTreeFile(sandbox, filepath)
+
+    if (
+      headContent === null ||
+      worktreeContent === null ||
+      headContent === worktreeContent
+    ) {
+      continue
+    }
+
+    diffChunks.push(buildSimpleDiff(filepath, headContent, worktreeContent))
   }
 
-  return buildSimpleReadmeDiff(headReadme, worktreeReadme)
+  return diffChunks.join("\n\n")
+}
+
+async function getWorkingTreeDiff(sandbox: GitSandboxInstance): Promise<string> {
+  const matrix = await git.statusMatrix({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+  })
+
+  const filepaths = matrix
+    .filter(([, head, workdir, stage]) => head === 1 && workdir === 2 && (stage === 1 || stage === 3))
+    .map(([filepath]) => filepath)
+
+  return buildDiffForFilepaths(sandbox, filepaths)
 }
 
 async function getStagedDiff(sandbox: GitSandboxInstance): Promise<string> {
-  const staged = await isReadmeStaged(sandbox)
-  if (!staged) return ""
+  const matrix = await git.statusMatrix({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+  })
 
-  const headReadme = await getHeadReadme(sandbox)
-  const worktreeReadme = await readFileIfExists(sandbox.fs, README_PATH)
+  const filepaths = matrix
+    .filter(([, head, , stage]) => head === 1 && (stage === 2 || stage === 3))
+    .map(([filepath]) => filepath)
 
-  if (headReadme === null || worktreeReadme === null || headReadme === worktreeReadme) {
-    return ""
-  }
-
-  return buildSimpleReadmeDiff(headReadme, worktreeReadme)
+  return buildDiffForFilepaths(sandbox, filepaths)
 }
 
 async function ensureBranchExists(
@@ -200,10 +619,100 @@ async function ensureBranchExists(
   }
 }
 
-async function restoreReadmeFromHead(sandbox: GitSandboxInstance): Promise<void> {
-  const headReadme = await getHeadReadme(sandbox)
-  if (headReadme !== null) {
-    await writeReadme(sandbox, headReadme)
+async function ensureDemoBranch(
+  sandbox: GitSandboxInstance,
+  branchName: string,
+  mode: "synced" | "ahead"
+): Promise<void> {
+  const branches = await git.listBranches({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+  })
+
+  const mainOid = await getBranchOid(sandbox, "main")
+  if (!mainOid) {
+    return
+  }
+
+  if (mode === "synced") {
+    if (!branches.includes(branchName)) {
+      await git.branch({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+        ref: branchName,
+        object: mainOid,
+      })
+    }
+
+    return
+  }
+
+  const branchOid = await getBranchOid(sandbox, branchName)
+  if (branchOid && branchOid !== mainOid) {
+    return
+  }
+
+  const originalBranch = await getCurrentBranchName(sandbox)
+  const branchSeedFiles = getBranchSeedFiles(sandbox)
+  const originalSnapshot = new Map<string, string | null>()
+
+  for (const filepath of Object.keys(branchSeedFiles)) {
+    originalSnapshot.set(filepath, await readWorkingTreeFile(sandbox, filepath))
+  }
+
+  if (!branches.includes(branchName)) {
+    await git.branch({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+      ref: branchName,
+      object: mainOid,
+    })
+  }
+
+  await git.checkout({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    ref: branchName,
+  })
+
+  for (const [filepath, content] of Object.entries(branchSeedFiles)) {
+    await writeWorkingTreeFile(sandbox, filepath, content)
+    await git.add({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+      filepath,
+    })
+  }
+
+  await git.commit({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    ref: branchName,
+    message: `seed ${branchName}`,
+  })
+
+  await git.checkout({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    ref: originalBranch === "HEAD" ? "main" : originalBranch,
+  })
+
+  for (const [filepath, content] of originalSnapshot.entries()) {
+    if (content !== null) {
+      await writeWorkingTreeFile(sandbox, filepath, content)
+    }
+  }
+}
+
+async function restoreFilesFromHead(
+  sandbox: GitSandboxInstance,
+  filepaths: string[]
+): Promise<void> {
+  for (const filepath of filepaths) {
+    const headContent = await getHeadFileContent(sandbox, filepath)
+    if (headContent !== null) {
+      await writeWorkingTreeFile(sandbox, filepath, headContent)
+    }
   }
 }
 
@@ -254,10 +763,19 @@ export async function runCommands({
   }
 
   if (trimmedCommand === "git branch") {
-    const branches = await git.listBranches({
+    let branches = await git.listBranches({
       fs: sandbox.fs,
       dir: sandbox.dir,
     })
+
+    if (branches.length === 1 && branches[0] === "main") {
+      await ensureDemoBranch(sandbox, "feature/navbar", "synced")
+      branches = await git.listBranches({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+      })
+    }
+
     const currentBranch = await getCurrentBranchName(sandbox)
 
     return {
@@ -347,21 +865,63 @@ export async function runCommands({
     }
   }
 
-  if (trimmedCommand === "git add ." || trimmedCommand === "git add README.md") {
+  if (trimmedCommand === "git add .") {
+    const matrix = await git.statusMatrix({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+    })
+    const changedFilepaths = matrix
+      .filter(([, head, workdir, stage]) => !(head === 1 && workdir === 1 && stage === 1))
+      .map(([filepath]) => filepath)
+
+    for (const filepath of changedFilepaths) {
+      await git.add({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+        filepath,
+      })
+    }
+
+    return {
+      ok: true,
+      output:
+        changedFilepaths.length === 0
+          ? "No changes added to commit"
+          : changedFilepaths.length === 1
+            ? `${changedFilepaths[0]} staged`
+            : `${changedFilepaths.length} paths staged`,
+    }
+  }
+
+  const addFileMatch = trimmedCommand.match(/^git add ([^\s]+)$/)
+  if (addFileMatch) {
+    const filepath = addFileMatch[1]
+    const absolutePath = getAbsolutePath(sandbox.dir, filepath)
+    const existingContent = await readFileIfExists(sandbox.fs, absolutePath)
+
+    if (existingContent === null) {
+      return {
+        ok: false,
+        output: `fatal: pathspec '${filepath}' did not match any files`,
+      }
+    }
+
     await git.add({
       fs: sandbox.fs,
       dir: sandbox.dir,
-      filepath: "README.md",
+      filepath,
     })
 
     return {
       ok: true,
-      output: "README.md staged",
+      output: `${filepath} staged`,
     }
   }
 
-  if (trimmedCommand === "git restore README.md") {
-    await restoreReadmeFromHead(sandbox)
+  const restoreMatch = trimmedCommand.match(/^git restore ([^\s]+)$/)
+  if (restoreMatch) {
+    const filepath = restoreMatch[1]
+    await restoreFilesFromHead(sandbox, [filepath])
 
     return {
       ok: true,
@@ -497,10 +1057,18 @@ export async function runCommands({
       }
     }
 
-    const branches = await git.listBranches({
+    let branches = await git.listBranches({
       fs: sandbox.fs,
       dir: sandbox.dir,
     })
+
+    if (!branches.includes(branchName) && branchName === "feature/navbar") {
+      await ensureDemoBranch(sandbox, branchName, "synced")
+      branches = await git.listBranches({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+      })
+    }
 
     if (!branches.includes(branchName)) {
       return {
@@ -572,10 +1140,18 @@ export async function runCommands({
   const mergeMatch = trimmedCommand.match(/^git merge ([^\s]+)$/)
   if (mergeMatch) {
     const branchName = mergeMatch[1]
-    const branches = await git.listBranches({
+    let branches = await git.listBranches({
       fs: sandbox.fs,
       dir: sandbox.dir,
     })
+
+    if (branchName === "feature/navbar") {
+      await ensureDemoBranch(sandbox, branchName, "ahead")
+      branches = await git.listBranches({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+      })
+    }
 
     if (!branches.includes(branchName)) {
       return {
@@ -585,6 +1161,8 @@ export async function runCommands({
     }
 
     try {
+      await restoreFilesFromHead(sandbox, getTrackedFilepaths(sandbox))
+
       await git.merge({
         fs: sandbox.fs,
         dir: sandbox.dir,
@@ -638,11 +1216,12 @@ export async function runCommands({
 
   if (trimmedCommand === "git stash list") {
     const stashes = await listStoredStashes(sandbox)
+    const currentBranch = await getCurrentBranchName(sandbox)
 
     return {
       ok: true,
       output: stashes
-        .map((message, index) => `stash@{${index}}: On main: ${message}`)
+        .map((message, index) => `stash@{${index}}: On ${currentBranch}: ${message}`)
         .join("\n"),
     }
   }
@@ -650,10 +1229,16 @@ export async function runCommands({
   const stashPushMatch = trimmedCommand.match(/^git stash push -m "(.+)"$/)
   if (stashPushMatch) {
     const message = stashPushMatch[1]
-    const currentContent = await readFileIfExists(sandbox.fs, README_PATH)
-    const headContent = await getHeadReadme(sandbox)
+    const currentBranch = await getCurrentBranchName(sandbox)
+    const matrix = await git.statusMatrix({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+    })
+    const hasLocalChanges = matrix.some(
+      ([, head, workdir, stage]) => !(head === 1 && workdir === 1 && stage === 1)
+    )
 
-    if (currentContent === null || headContent === null || currentContent === headContent) {
+    if (!hasLocalChanges) {
       return {
         ok: false,
         output: "No local changes to save",
@@ -664,16 +1249,17 @@ export async function runCommands({
     stashes.unshift(message)
     await saveStoredStashes(sandbox, stashes)
 
-    await restoreReadmeFromHead(sandbox)
+    await restoreFilesFromHead(sandbox, Object.keys(getStashFiles(sandbox)))
 
     return {
       ok: true,
-      output: `Saved working directory and index state On main: ${message}`,
+      output: `Saved working directory and index state On ${currentBranch}: ${message}`,
     }
   }
 
   if (trimmedCommand === "git stash pop") {
     const stashes = await listStoredStashes(sandbox)
+    const currentBranch = await getCurrentBranchName(sandbox)
 
     if (stashes.length === 0) {
       return {
@@ -684,14 +1270,16 @@ export async function runCommands({
 
     const [latest, ...rest] = stashes
     await saveStoredStashes(sandbox, rest)
-    await writeReadme(sandbox, README_DIRTY)
+    await writeFiles(sandbox.fs, sandbox.dir, getStashFiles(sandbox))
+
+    const modifiedFiles = Object.keys(getStashFiles(sandbox))
 
     return {
       ok: true,
       output: [
-        "On branch main",
+        `On branch ${currentBranch}`,
         "Changes not staged for commit:",
-        "  modified: README.md",
+        ...modifiedFiles.map((filepath) => `  modified: ${filepath}`),
         "",
         `Dropped refs/stash@{0} (${latest})`,
       ].join("\n"),

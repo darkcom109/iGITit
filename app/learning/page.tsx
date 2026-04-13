@@ -1,18 +1,13 @@
-import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { lessons, formatLessonStatus } from "@/app/lib/lesson"
-import { SiteHeader } from "@/components/SiteHeader"
-import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/shadcn/card"
+  formatLessonDifficulty,
+  getLessonDifficulty,
+  LessonStatus,
+  lessons,
+} from "@/app/lib/lesson"
+import { LearningCatalog } from "@/components/learning/LearningCatalog"
+import { SiteHeader } from "@/components/SiteHeader"
 import { db } from "@/db"
 import { getOrCreateUser } from "@/db/get-or-create-user"
 import { lessonProgress } from "@/db/schema"
@@ -36,6 +31,43 @@ export default async function LearningPage() {
   const inProgressLessons = progressRows.filter(
     (progress) => progress.status === "in_progress"
   ).length
+  const catalogItems = lessons.map((lesson) => {
+    const progress = progressMap.get(lesson.id)
+    const difficulty = getLessonDifficulty(lesson.id)
+    const status = (progress?.status ?? "not_started") as LessonStatus
+    const completedStepCount =
+      status === "completed"
+        ? lesson.steps.length
+        : progress?.currentStep ?? 0
+    const progressPercent =
+      lesson.steps.length > 0
+        ? Math.round((completedStepCount / lesson.steps.length) * 100)
+        : 0
+
+    return {
+      id: lesson.id,
+      title: lesson.isCapstone
+        ? lesson.title
+        : `Lesson ${lesson.id}: ${lesson.title}`,
+      goal: lesson.goal,
+      href: `/lesson/${lesson.id}`,
+      difficulty,
+      difficultyLabel: formatLessonDifficulty(difficulty),
+      isCapstone: Boolean(lesson.isCapstone),
+      status,
+      completedStepCount,
+      totalSteps: lesson.steps.length,
+      progressPercent,
+      progressCopy:
+        status === "completed"
+          ? "Completed workflow."
+          : progress
+            ? lesson.isCapstone
+              ? "Capstone in progress. No next-step hints."
+              : `Next step: ${lesson.steps[progress.currentStep] ?? "Resume lesson"}`
+            : "Not started yet.",
+    }
+  })
 
   return (
     <>
@@ -66,72 +98,7 @@ export default async function LearningPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
-              {lessons.map((lesson) => {
-                const progress = progressMap.get(lesson.id)
-                const status = progress?.status ?? "not_started"
-                const completedStepCount =
-                  status === "completed"
-                    ? lesson.steps.length
-                    : progress?.currentStep ?? 0
-                const progressPercent =
-                  lesson.steps.length > 0
-                    ? Math.round((completedStepCount / lesson.steps.length) * 100)
-                    : 0
-
-                return (
-                  <Card key={lesson.id} className="border-border/70 bg-card/90 shadow-sm">
-                    <CardHeader className="space-y-3">
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0">
-                          <CardTitle className="text-lg">
-                            Lesson {lesson.id}: {lesson.title}
-                          </CardTitle>
-                        </div>
-
-                        <Badge variant="outline" className="rounded-full uppercase tracking-[0.16em]">
-                          {formatLessonStatus(status as "not_started" | "in_progress" | "completed")}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-
-                    <CardContent className="space-y-4">
-                      <p className="text-sm text-muted-foreground">{lesson.goal}</p>
-
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Step progress</span>
-                          <span className="font-medium">
-                            {completedStepCount}/{lesson.steps.length}
-                          </span>
-                        </div>
-                        <Progress value={progressPercent} />
-                      </div>
-
-                      <div className="flex items-center justify-between gap-4">
-                        <div className="text-sm text-muted-foreground">
-                          {status === "completed"
-                            ? "Completed workflow."
-                            : progress
-                              ? `Next step: ${lesson.steps[progress.currentStep] ?? "Resume lesson"}`
-                              : "Not started yet."}
-                        </div>
-
-                        <Button asChild variant="outline">
-                          <Link href={`/lesson/${lesson.id}`}>
-                            {status === "completed"
-                              ? "Review"
-                              : status === "in_progress"
-                                ? "Continue"
-                                : "Start"}
-                          </Link>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
+            <LearningCatalog items={catalogItems} />
           </section>
         </div>
       </main>
