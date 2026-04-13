@@ -10,7 +10,9 @@ import {
 import {
   formatLessonDifficulty,
   getLessonDifficulty,
+  getLessonQuiz,
   Lesson,
+  LessonStatus,
 } from "@/app/lib/lesson"
 import { cn } from "@/lib/utils"
 
@@ -37,6 +39,7 @@ import { Input } from "./ui/shadcn/input"
 interface DisplayLessonStepProps {
   lesson: Lesson
   initialStep: number
+  initialStatus: LessonStatus
 }
 
 type TerminalEntry =
@@ -44,13 +47,20 @@ type TerminalEntry =
       type: "system"
       text: string
       tone?: "default" | "success" | "error" | "muted"
+      animate?: boolean
     }
   | {
       type: "command"
       command: string
       output: string
       ok: boolean
+      animate?: boolean
     }
+
+type QuizFeedback = {
+  tone: "success" | "error"
+  text: string
+}
 
 function formatCommandList(commands: string[]) {
   return commands.map((command) => `- ${command}`).join("\n")
@@ -98,6 +108,27 @@ function buildCompletedConversation(lesson: Lesson) {
   }
 }
 
+function buildQuizConversation(question: string) {
+  return {
+    boss: [
+      "Good. The command sequence is done.",
+      "",
+      "Before I mark the lesson complete, answer this check:",
+      question,
+    ].join("\n"),
+    you: "I'll answer the checkpoint below before closing out the lesson.",
+  }
+}
+
+function buildQuizReadyMessage(question: string) {
+  return [
+    "quiz-status: unlocked",
+    "Command phase complete.",
+    question,
+    "Choose an answer below to complete the lesson.",
+  ].join("\n")
+}
+
 function getDifficultyBadgeClass(difficulty: ReturnType<typeof getLessonDifficulty>) {
   switch (difficulty) {
     case "easy":
@@ -111,39 +142,104 @@ function getDifficultyBadgeClass(difficulty: ReturnType<typeof getLessonDifficul
   }
 }
 
+function AnimatedTerminalText({
+  text,
+  className,
+  animate = true,
+  speed = 8,
+  onProgress,
+}: {
+  text: string
+  className?: string
+  animate?: boolean
+  speed?: number
+  onProgress?: () => void
+}) {
+  const [displayedText, setDisplayedText] = useState(animate ? "" : text)
+
+  useEffect(() => {
+    if (!animate) {
+      setDisplayedText(text)
+      return
+    }
+
+    if (!text) {
+      setDisplayedText("")
+      return
+    }
+
+    setDisplayedText("")
+    let index = 0
+    const intervalId = window.setInterval(() => {
+      index += 1
+      setDisplayedText(text.slice(0, index))
+
+      if (index >= text.length) {
+        window.clearInterval(intervalId)
+      }
+    }, speed)
+
+    return () => {
+      window.clearInterval(intervalId)
+    }
+  }, [animate, speed, text])
+
+  useEffect(() => {
+    onProgress?.()
+  }, [displayedText, onProgress])
+
+  return <div className={className}>{displayedText}</div>
+}
+
 export default function DisplayLessonStep({
   lesson,
   initialStep,
+  initialStatus,
 }: DisplayLessonStepProps) {
   const [step, setStep] = useState(initialStep)
+  const [lessonStatus, setLessonStatus] = useState<LessonStatus>(initialStatus)
   const [input, setInput] = useState("")
   const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([])
+  const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
+  const [quizFeedback, setQuizFeedback] = useState<QuizFeedback | null>(null)
+  const [quizOpen, setQuizOpen] = useState(false)
   const [sandboxStatus, setSandboxStatus] = useState<"loading" | "ready" | "error">("loading")
   const [sandboxInstance, setSandboxInstance] = useState<GitSandboxInstance | null>(null)
   const sandboxInitStarted = useRef(false)
   const terminalViewportRef = useRef<HTMLDivElement | null>(null)
 
-  const isComplete = step >= lesson.steps.length
+  const lessonQuiz = getLessonQuiz(lesson.id)
+  const commandsComplete = step >= lesson.steps.length
+  const awaitingQuiz = commandsComplete && lessonStatus !== "completed"
+  const isComplete = lessonStatus === "completed"
   const lessonDifficulty = getLessonDifficulty(lesson.id)
-  const currentCommand = lesson.commands[step]
-  const currentStepTitle = isComplete ? "Lesson complete" : lesson.steps[step]
+  const currentCommand = commandsComplete ? undefined : lesson.commands[step]
   const chatStep = Math.min(step, lesson.conversation.length - 1)
   const currentConversation = isComplete
     ? buildCompletedConversation(lesson)
-    : lesson.conversation[chatStep]
+    : awaitingQuiz
+      ? buildQuizConversation(lessonQuiz.question)
+      : lesson.conversation[chatStep]
   const promptPath = `~/igitit/lesson-${lesson.id}`
-
-  useEffect(() => {
+  const scrollTerminalToBottom = () => {
     if (!terminalViewportRef.current) {
       return
     }
 
     terminalViewportRef.current.scrollTop = terminalViewportRef.current.scrollHeight
+  }
+
+  useEffect(() => {
+    scrollTerminalToBottom()
   }, [terminalEntries])
 
-  const syncLessonProgress = async (nextStep: number) => {
+  const syncLessonProgress = async (
+    nextStep: number,
+    explicitStatus?: LessonStatus
+  ) => {
     const status =
-      nextStep >= lesson.steps.length ? "completed" : nextStep === 0 ? "not_started" : "in_progress"
+      explicitStatus ??
+      (nextStep === 0 ? "not_started" : "in_progress")
 
     const response = await fetch("/api/lesson-progress", {
       method: "POST",
@@ -162,9 +258,13 @@ export default function DisplayLessonStep({
     }
   }
 
-  const bootstrapSandbox = async (resumeStep: number) => {
+  const bootstrapSandbox = async (resumeStep: number, resumeStatus: LessonStatus) => {
     setSandboxStatus("loading")
     setSandboxInstance(null)
+    setLessonStatus(resumeStatus)
+    setSelectedAnswer(null)
+    setQuizFeedback(null)
+    setQuizOpen(false)
 
     const sandbox = await initializeLessonOneSandbox()
     const nextEntries: TerminalEntry[] = [
@@ -172,6 +272,7 @@ export default function DisplayLessonStep({
         type: "system",
         text: "Booting lesson sandbox...",
         tone: "muted",
+        animate: false,
       },
     ]
 
@@ -187,6 +288,7 @@ export default function DisplayLessonStep({
         command,
         output: result.output,
         ok: result.ok,
+        animate: false,
       })
     }
 
@@ -196,16 +298,30 @@ export default function DisplayLessonStep({
       type: "system",
       text:
         resumeStep > 0
-          ? `Progress restored. ${resumeStep >= lesson.steps.length ? "Lesson already complete." : `Resuming at step ${resumeStep + 1}.`}`
+          ? `Progress restored. ${
+              resumeStatus === "completed"
+                ? "Lesson already complete."
+                : resumeStep >= lesson.steps.length
+                  ? "Command phase restored. Finish the quiz to complete the lesson."
+                  : `Resuming at step ${resumeStep + 1}.`
+            }`
           : "Lesson sandbox ready.",
       tone: "success",
     })
 
-    if (resumeStep >= lesson.steps.length) {
+    if (resumeStatus === "completed") {
       nextEntries.push({
         type: "system",
         text: buildCompletedLessonMessage(lesson),
         tone: "success",
+        animate: false,
+      })
+    } else if (resumeStep >= lesson.steps.length) {
+      nextEntries.push({
+        type: "system",
+        text: buildQuizReadyMessage(lessonQuiz.question),
+        tone: "muted",
+        animate: false,
       })
     }
 
@@ -221,7 +337,7 @@ export default function DisplayLessonStep({
 
     const initialise = async () => {
       try {
-        await bootstrapSandbox(initialStep)
+        await bootstrapSandbox(initialStep, initialStatus)
       } catch (error) {
         console.error(error)
         setSandboxStatus("error")
@@ -230,13 +346,67 @@ export default function DisplayLessonStep({
             type: "system",
             text: error instanceof Error ? error.message : "Sandbox failed to load.",
             tone: "error",
+            animate: false,
           },
         ])
       }
     }
 
     void initialise()
-  }, [initialStep, lesson.commands])
+  }, [initialStatus, initialStep, lesson.commands, lessonQuiz.question])
+
+  const handleQuizSubmit = async () => {
+    if (selectedAnswer === null) {
+      return
+    }
+
+    if (selectedAnswer !== lessonQuiz.correctAnswer) {
+      const feedback = {
+        tone: "error" as const,
+        text: `Not quite. ${lessonQuiz.explanation}`,
+      }
+
+      setQuizFeedback(feedback)
+      setTerminalEntries((previousEntries) => [
+        ...previousEntries,
+        {
+          type: "system",
+          text: feedback.text,
+          tone: "error",
+        },
+      ])
+      return
+    }
+
+    const feedback = {
+      tone: "success" as const,
+      text: `Correct. ${lessonQuiz.explanation}`,
+    }
+
+    setLessonStatus("completed")
+    setQuizFeedback(feedback)
+    setQuizOpen(false)
+
+    try {
+      await syncLessonProgress(step, "completed")
+    } catch (error) {
+      console.error(error)
+    }
+
+    setTerminalEntries((previousEntries) => [
+      ...previousEntries,
+      {
+        type: "system",
+        text: feedback.text,
+        tone: "success",
+      },
+      {
+        type: "system",
+        text: buildCompletedLessonMessage(lesson),
+        tone: "success",
+      },
+    ])
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -266,6 +436,19 @@ export default function DisplayLessonStep({
         await handleReset()
         return
       }
+    }
+
+    if (awaitingQuiz) {
+      setTerminalEntries((previousEntries) => [
+        ...previousEntries,
+          {
+            type: "system",
+          text: 'Use the "Take quiz" button to finish the checkpoint before typing more commands.',
+          tone: "muted",
+        },
+      ])
+      setInput("")
+      return
     }
 
     if (!currentCommand) {
@@ -315,10 +498,14 @@ export default function DisplayLessonStep({
 
       const nextStep = step + 1
       setStep(nextStep)
+      setLessonStatus("in_progress")
+      setSelectedAnswer(null)
+      setQuizFeedback(null)
+      setQuizOpen(false)
       setInput("")
 
       try {
-        await syncLessonProgress(nextStep)
+        await syncLessonProgress(nextStep, "in_progress")
       } catch (error) {
         console.error(error)
       }
@@ -328,8 +515,8 @@ export default function DisplayLessonStep({
           ...previousEntries,
           {
             type: "system",
-            text: buildCompletedLessonMessage(lesson),
-            tone: "success",
+            text: buildQuizReadyMessage(lessonQuiz.question),
+            tone: "muted",
           },
         ])
       }
@@ -348,12 +535,16 @@ export default function DisplayLessonStep({
 
   const handleReset = async () => {
     setStep(0)
+    setLessonStatus("not_started")
     setInput("")
+    setSelectedAnswer(null)
+    setQuizFeedback(null)
+    setQuizOpen(false)
     setTerminalEntries([])
 
     try {
-      await syncLessonProgress(0)
-      await bootstrapSandbox(0)
+      await syncLessonProgress(0, "not_started")
+      await bootstrapSandbox(0, "not_started")
     } catch (error) {
       console.error(error)
       setSandboxStatus("error")
@@ -433,7 +624,11 @@ export default function DisplayLessonStep({
                 </DialogContent>
               </Dialog>
               <div className="rounded-full border border-border/70 bg-muted/60 px-3 py-1 text-sm font-medium text-muted-foreground">
-                {isComplete ? "Completed" : `Step ${step + 1} of ${lesson.steps.length}`}
+                {isComplete
+                  ? "Completed"
+                  : awaitingQuiz
+                    ? "Quiz checkpoint"
+                    : `Step ${step + 1} of ${lesson.steps.length}`}
               </div>
             </div>
           </div>
@@ -441,6 +636,91 @@ export default function DisplayLessonStep({
 
         <CardContent className="px-6 pb-6">
           <div className="space-y-6">
+            {awaitingQuiz ? (
+              <div className="flex justify-end">
+                <Dialog open={quizOpen} onOpenChange={setQuizOpen}>
+                  <DialogTrigger asChild>
+                    <Button type="button">Take quiz</Button>
+                  </DialogTrigger>
+
+                  <DialogContent className="max-w-2xl overflow-hidden p-0">
+                    <DialogHeader>
+                      <DialogTitle>Checkpoint quiz</DialogTitle>
+                      <DialogDescription>
+                        Answer this before the lesson is marked complete.
+                      </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-5 px-6 py-5">
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                          Question
+                        </p>
+                        <p className="text-base font-medium text-foreground">
+                          {lessonQuiz.question}
+                        </p>
+                      </div>
+
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {lessonQuiz.options.map((option, index) => {
+                          const isSelected = selectedAnswer === index
+                          const optionLabel = String.fromCharCode(65 + index)
+
+                          return (
+                            <button
+                              key={`${lesson.id}-quiz-option-${index}`}
+                              type="button"
+                              onClick={() => setSelectedAnswer(index)}
+                              className={cn(
+                                "rounded-2xl border px-4 py-4 text-left transition-colors",
+                                isSelected
+                                  ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                                  : "border-border/70 bg-muted/20 hover:bg-muted/35"
+                              )}
+                            >
+                              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                                Option {optionLabel}
+                              </p>
+                              <p className="mt-2 text-sm leading-6 text-foreground">
+                                {option}
+                              </p>
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      {quizFeedback ? (
+                        <div
+                          className={cn(
+                            "rounded-2xl border px-4 py-3 text-sm leading-6",
+                            quizFeedback.tone === "success"
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                              : "border-rose-200 bg-rose-50 text-rose-800"
+                          )}
+                        >
+                          {quizFeedback.text}
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <DialogFooter className="border-t border-border pt-4">
+                      <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                          Close
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        type="button"
+                        onClick={handleQuizSubmit}
+                        disabled={selectedAnswer === null}
+                      >
+                        Check answer
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </div>
+            ) : null}
 
             <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               <section className="flex h-[22rem] flex-col overflow-hidden rounded-3xl border border-border/70 bg-muted/40 p-0 shadow-sm">
@@ -482,7 +762,7 @@ export default function DisplayLessonStep({
                     ref={terminalViewportRef}
                     className="min-h-0 flex-1 overflow-y-scroll px-4 py-4 font-mono text-[13px] leading-6 [scrollbar-color:#334155_#0b0d10] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-[#0b0d10] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-[#0b0d10] [&::-webkit-scrollbar-thumb]:bg-slate-700"
                   >
-                    <div className="space-y-3">
+            <div className="space-y-3">
                       {terminalEntries.map((entry, index) =>
                         entry.type === "command" ? (
                           <div key={`${entry.command}-${index}`} className="space-y-1">
@@ -494,18 +774,19 @@ export default function DisplayLessonStep({
                               <span className="text-slate-100">{entry.command}</span>
                             </div>
                             {entry.output ? (
-                              <pre
+                              <AnimatedTerminalText
                                 className={cn(
                                   "whitespace-pre-wrap break-words pl-0",
                                   entry.ok ? "text-slate-300" : "text-rose-300"
                                 )}
-                              >
-                                {entry.output}
-                              </pre>
+                                text={entry.output}
+                                animate={entry.animate !== false}
+                                onProgress={scrollTerminalToBottom}
+                              />
                             ) : null}
                           </div>
                         ) : (
-                          <div
+                          <AnimatedTerminalText
                             key={`${entry.text}-${index}`}
                             className={cn(
                               "whitespace-pre-wrap break-words",
@@ -514,9 +795,10 @@ export default function DisplayLessonStep({
                               entry.tone === "muted" && "text-slate-500",
                               (!entry.tone || entry.tone === "default") && "text-slate-300"
                             )}
-                          >
-                            {entry.text}
-                          </div>
+                            text={entry.text}
+                            animate={entry.animate !== false}
+                            onProgress={scrollTerminalToBottom}
+                          />
                         )
                       )}
 
@@ -553,6 +835,7 @@ export default function DisplayLessonStep({
                 </div>
               </section>
             </div>
+
           </div>
         </CardContent>
       </Card>

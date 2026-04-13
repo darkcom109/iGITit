@@ -5,6 +5,13 @@ export interface LessonConversationStep {
 
 export type LessonDifficulty = "easy" | "medium" | "hard"
 
+export interface LessonQuiz {
+  question: string
+  options: string[]
+  correctAnswer: number
+  explanation: string
+}
+
 export type LessonLogoHue =
   | "sky"
   | "emerald"
@@ -54,6 +61,229 @@ const lessonDifficultyMap: Record<string, LessonDifficulty> = {
   "18": "hard",
   "19": "hard",
   "20": "hard",
+}
+
+const lessonQuizMap: Record<string, LessonQuiz> = {
+  "1": {
+    question: "Which command gives you a compact view of recent commits?",
+    options: [
+      "git log --oneline",
+      "git status",
+      "git diff",
+      "git branch",
+    ],
+    correctAnswer: 0,
+    explanation: "`git log --oneline` shows recent commits in the short one-line format.",
+  },
+  "2": {
+    question: "Which command stages only the README file for commit?",
+    options: [
+      "git add .",
+      "git add README.md",
+      "git commit -m \"update readme\"",
+      "git status",
+    ],
+    correctAnswer: 1,
+    explanation: "`git add README.md` stages that specific file instead of everything in the repo.",
+  },
+  "3": {
+    question: "Which command in this workflow sends the feature branch to origin?",
+    options: [
+      "git checkout -b feature/navbar",
+      "git add .",
+      "git commit -m \"add navbar\"",
+      "git push origin feature/navbar",
+    ],
+    correctAnswer: 3,
+    explanation: "`git push origin feature/navbar` publishes that branch to the remote named origin.",
+  },
+  "4": {
+    question: "What does `git switch -c feature/docs` do?",
+    options: [
+      "Deletes the docs branch",
+      "Creates the docs branch and switches to it",
+      "Pushes the docs branch to origin",
+      "Stages README.md",
+    ],
+    correctAnswer: 1,
+    explanation: "`git switch -c ...` creates a new branch and moves you onto it in one step.",
+  },
+  "5": {
+    question: "Which command lists your local branches before you create a new one?",
+    options: [
+      "git log",
+      "git branch",
+      "git remote -v",
+      "git diff",
+    ],
+    correctAnswer: 1,
+    explanation: "`git branch` shows the local branch list so you can avoid duplicate names.",
+  },
+  "6": {
+    question: "Which command stages all tracked changes in the current directory tree?",
+    options: [
+      "git add .",
+      "git add README.md",
+      "git diff --staged",
+      "git status",
+    ],
+    correctAnswer: 0,
+    explanation: "`git add .` stages the current changed files under the working directory path.",
+  },
+  "7": {
+    question: "Which command shows the full commit log instead of the compact version?",
+    options: [
+      "git log",
+      "git log --oneline",
+      "git status",
+      "git branch",
+    ],
+    correctAnswer: 0,
+    explanation: "`git log` shows the fuller commit details, while `git log --oneline` is compact.",
+  },
+  "8": {
+    question: "Which command creates the cleanup branch in this workflow?",
+    options: [
+      "git checkout -b chore/cleanup",
+      "git add README.md",
+      "git commit -m \"cleanup readme\"",
+      "git push origin chore/cleanup",
+    ],
+    correctAnswer: 0,
+    explanation: "`git checkout -b chore/cleanup` creates the branch and switches onto it.",
+  },
+  "9": {
+    question: "Why do you run `git status` before creating `feature/footer`?",
+    options: [
+      "To stage everything automatically",
+      "To inspect the current working tree before branching",
+      "To delete the current branch",
+      "To push the branch to origin",
+    ],
+    correctAnswer: 1,
+    explanation: "`git status` helps you inspect the working tree before starting the feature flow.",
+  },
+  "10": {
+    question: "Which command in this lesson publishes the `feature/profile-settings` branch?",
+    options: [
+      "git add README.md",
+      "git commit -m \"add profile settings\"",
+      "git push origin feature/profile-settings",
+      "git checkout -b feature/profile-settings",
+    ],
+    correctAnswer: 2,
+    explanation: "The push command is what sends the local feature branch to origin.",
+  },
+  "11": {
+    question: "Which command lets you inspect the configured remotes before pulling?",
+    options: [
+      "git branch -a",
+      "git remote -v",
+      "git pull origin main",
+      "git log",
+    ],
+    correctAnswer: 1,
+    explanation: "`git remote -v` shows the remote names and URLs for fetch and push.",
+  },
+  "12": {
+    question: "Which command shows the unstaged line-by-line changes in your working tree?",
+    options: [
+      "git status",
+      "git diff",
+      "git diff --staged",
+      "git log --oneline",
+    ],
+    correctAnswer: 1,
+    explanation: "`git diff` compares your unstaged working tree changes against HEAD.",
+  },
+  "13": {
+    question: "Which command verifies exactly what is staged before you commit?",
+    options: [
+      "git diff",
+      "git status",
+      "git diff --staged",
+      "git remote -v",
+    ],
+    correctAnswer: 2,
+    explanation: "`git diff --staged` shows what is already in the index and ready to commit.",
+  },
+  "14": {
+    question: "What does `git restore README.md` do in this lesson?",
+    options: [
+      "Stages README.md",
+      "Commits README.md",
+      "Discards the unstaged README changes",
+      "Pushes README.md to origin",
+    ],
+    correctAnswer: 2,
+    explanation: "`git restore README.md` resets that file back to the last committed version in the working tree.",
+  },
+  "15": {
+    question: "Which command renames your current branch?",
+    options: [
+      "git branch -m feature/auth-ui",
+      "git switch main",
+      "git branch -d feature/auth-ui",
+      "git checkout -b feature/auth-ui",
+    ],
+    correctAnswer: 0,
+    explanation: "`git branch -m <new-name>` renames the branch you are currently on.",
+  },
+  "16": {
+    question: "Why would you run `git fetch origin` before `git branch -a`?",
+    options: [
+      "To merge remote changes immediately",
+      "To update remote refs before inspecting the full branch list",
+      "To delete stale branches",
+      "To stage remote changes",
+    ],
+    correctAnswer: 1,
+    explanation: "Fetching updates the remote refs locally so `git branch -a` shows the latest branch picture.",
+  },
+  "17": {
+    question: "Why do you switch to `main` before running `git merge feature/navbar`?",
+    options: [
+      "Because merge only works on the branch receiving the changes",
+      "Because push requires main first",
+      "Because status does not work on feature branches",
+      "Because it stages your files automatically",
+    ],
+    correctAnswer: 0,
+    explanation: "You merge while checked out on the branch that should receive the incoming changes.",
+  },
+  "18": {
+    question: "What does `git branch -d feature/navbar` do after a successful merge?",
+    options: [
+      "Pushes the branch to origin",
+      "Deletes the merged local branch",
+      "Restores the branch from origin",
+      "Renames the branch",
+    ],
+    correctAnswer: 1,
+    explanation: "`git branch -d ...` deletes the local branch after it has been merged.",
+  },
+  "19": {
+    question: "Why would you use `git stash push -m \"wip before urgent fix\"`?",
+    options: [
+      "To publish unfinished work to origin",
+      "To temporarily save local changes without committing them",
+      "To delete unfinished changes forever",
+      "To merge the current branch into main",
+    ],
+    correctAnswer: 1,
+    explanation: "Stash saves unfinished work aside so you can switch context without committing it.",
+  },
+  "20": {
+    question: "What does `git stash pop` do after you inspect the stash list?",
+    options: [
+      "Deletes the whole repo state",
+      "Creates a new stash entry",
+      "Restores the latest stash into the working tree and drops it",
+      "Pushes the stash to origin",
+    ],
+    correctAnswer: 2,
+    explanation: "`git stash pop` reapplies the latest stash and removes that stash entry.",
+  },
 }
 
 export const lessons: Lesson[] = [
@@ -813,6 +1043,10 @@ export function getLessonById(id: string) {
 
 export function getLessonDifficulty(id: string): LessonDifficulty {
   return lessonDifficultyMap[id] ?? "easy"
+}
+
+export function getLessonQuiz(id: string): LessonQuiz {
+  return lessonQuizMap[id]
 }
 
 export type LessonStatus = "not_started" | "in_progress" | "completed"

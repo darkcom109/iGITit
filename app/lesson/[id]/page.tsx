@@ -24,7 +24,11 @@ export default async function LessonPage({ params }: LessonPageProps) {
     return (
         <>
             <SiteHeader isAuthenticated={true}/>
-            <DisplayLessonStep lesson={lesson} initialStep={progress.currentStep} />
+            <DisplayLessonStep
+              lesson={lesson}
+              initialStep={progress.currentStep}
+              initialStatus={progress.status as "not_started" | "in_progress" | "completed"}
+            />
         </>
     )
 }
