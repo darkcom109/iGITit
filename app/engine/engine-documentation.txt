@@ -65,7 +65,7 @@ Use this split:
    - call engine functions on submit
    - render terminal output
 
-3. app/lesson/[id]/page.tsx or app/sandbox/page.tsx
+3. app/lesson/[id]/page.tsx
    Page layer.
    Responsibilities:
    - render the sandbox component
@@ -415,17 +415,17 @@ Use this to verify the sandbox:
 - correct command advances step
 - valid but wrong command does not advance step
 
-Good first goal for app/sandbox/page.tsx
-----------------------------------------
+Good first goal for the lesson shell
+------------------------------------
 Do not build the whole lesson page first.
 
-First make /sandbox do only this:
+First make the lesson terminal do only this:
 - initialize the sandbox
 - show a terminal input
 - submit one of the supported commands
 - print output
 
-Once /sandbox works reliably, reuse the engine inside lesson pages.
+Once that works reliably, layer the lesson scenario and progress flow around it.
 
 Summary
 -------

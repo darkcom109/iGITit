@@ -38,7 +38,7 @@ export default function AuthLayout({
                   Build Git fluency by doing the work.
                 </CardTitle>
                 <CardDescription className="max-w-xl text-base leading-7">
-                  Sign in to save lesson progress, resume your sandbox state, and move through Git workflows in a structured way.
+                  Sign in to save lesson progress, resume where you left off, and move through Git workflows in a structured way.
                 </CardDescription>
               </CardHeader>
 
@@ -50,9 +50,9 @@ export default function AuthLayout({
                   </p>
                 </div>
                 <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">
-                  <p className="text-sm font-medium">Browser sandbox</p>
+                  <p className="text-sm font-medium">Interactive terminal</p>
                   <p className="mt-2 text-sm text-muted-foreground">
-                    Practice commands without touching a real repo.
+                    Practice commands inside guided lessons without touching a real repo.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-border/70 bg-muted/30 p-4">

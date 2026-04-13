@@ -27,8 +27,8 @@ const highlights = [
     icon: BookOpen,
   },
   {
-    title: "Browser sandbox",
-    description: "Run realistic commands in an in-browser Git sandbox before you touch real repos.",
+    title: "Interactive terminal",
+    description: "Run realistic Git commands inside guided lessons before you touch real repos.",
     icon: TerminalSquare,
   },
   {
@@ -49,7 +49,7 @@ export function HeroContent({ isAuthenticated }: HeroContentProps) {
                 Practical Git learning
               </Badge>
               <Badge variant="outline" className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]">
-                Browser sandbox
+                Interactive terminal
               </Badge>
             </div>
 
@@ -69,8 +69,8 @@ export function HeroContent({ isAuthenticated }: HeroContentProps) {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link href={isAuthenticated ? "/learning" : "/sandbox"}>
-                  {isAuthenticated ? "Browse lessons" : "Try sandbox"}
+                <Link href={isAuthenticated ? "/learning" : "/login"}>
+                  {isAuthenticated ? "Browse lessons" : "Log in"}
                 </Link>
               </Button>
             </div>

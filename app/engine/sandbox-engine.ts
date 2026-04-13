@@ -66,6 +66,13 @@ export async function initialiseSandbox(): Promise<GitSandboxInstance> {
   })
 
   await pfs.writeFile(README_PATH, README_DIRTY)
+  await saveStoredStashes(
+    {
+      fs,
+      dir: SANDBOX_DIR,
+    },
+    ["wip before urgent fix"]
+  )
 
   return {
     fs,
@@ -97,6 +104,21 @@ async function getCurrentBranchName(sandbox: GitSandboxInstance): Promise<string
   })
 
   return branch ?? "HEAD"
+}
+
+async function getBranchOid(
+  sandbox: GitSandboxInstance,
+  branchName: string
+): Promise<string | null> {
+  try {
+    return await git.resolveRef({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+      ref: branchName,
+    })
+  } catch {
+    return null
+  }
 }
 
 async function readFileIfExists(fs: LightningFS, filepath: string): Promise<string | null> {
@@ -200,6 +222,85 @@ async function ensureBranchExists(
   }
 }
 
+async function ensureDemoBranch(
+  sandbox: GitSandboxInstance,
+  branchName: string,
+  mode: "synced" | "ahead"
+): Promise<void> {
+  const branches = await git.listBranches({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+  })
+
+  const mainOid = await getBranchOid(sandbox, "main")
+  if (!mainOid) {
+    return
+  }
+
+  if (mode === "synced") {
+    if (!branches.includes(branchName)) {
+      await git.branch({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+        ref: branchName,
+        object: mainOid,
+      })
+    }
+
+    return
+  }
+
+  const branchOid = await getBranchOid(sandbox, branchName)
+  if (branchOid && branchOid !== mainOid) {
+    return
+  }
+
+  const originalBranch = await getCurrentBranchName(sandbox)
+  const originalReadme = await readFileIfExists(sandbox.fs, README_PATH)
+
+  if (!branches.includes(branchName)) {
+    await git.branch({
+      fs: sandbox.fs,
+      dir: sandbox.dir,
+      ref: branchName,
+      object: mainOid,
+    })
+  }
+
+  await git.checkout({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    ref: branchName,
+  })
+
+  const branchHeadReadme = await getHeadReadme(sandbox)
+  await writeReadme(
+    sandbox,
+    `${branchHeadReadme ?? README_BASE}\nFeature work for ${branchName}.\n`
+  )
+  await git.add({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    filepath: "README.md",
+  })
+  await git.commit({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    ref: branchName,
+    message: `seed ${branchName}`,
+  })
+
+  await git.checkout({
+    fs: sandbox.fs,
+    dir: sandbox.dir,
+    ref: originalBranch === "HEAD" ? "main" : originalBranch,
+  })
+
+  if (originalReadme !== null) {
+    await writeReadme(sandbox, originalReadme)
+  }
+}
+
 async function restoreReadmeFromHead(sandbox: GitSandboxInstance): Promise<void> {
   const headReadme = await getHeadReadme(sandbox)
   if (headReadme !== null) {
@@ -254,10 +355,19 @@ export async function runCommands({
   }
 
   if (trimmedCommand === "git branch") {
-    const branches = await git.listBranches({
+    let branches = await git.listBranches({
       fs: sandbox.fs,
       dir: sandbox.dir,
     })
+
+    if (branches.length === 1 && branches[0] === "main") {
+      await ensureDemoBranch(sandbox, "feature/navbar", "synced")
+      branches = await git.listBranches({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+      })
+    }
+
     const currentBranch = await getCurrentBranchName(sandbox)
 
     return {
@@ -497,10 +607,18 @@ export async function runCommands({
       }
     }
 
-    const branches = await git.listBranches({
+    let branches = await git.listBranches({
       fs: sandbox.fs,
       dir: sandbox.dir,
     })
+
+    if (!branches.includes(branchName) && branchName === "feature/navbar") {
+      await ensureDemoBranch(sandbox, branchName, "synced")
+      branches = await git.listBranches({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+      })
+    }
 
     if (!branches.includes(branchName)) {
       return {
@@ -572,10 +690,18 @@ export async function runCommands({
   const mergeMatch = trimmedCommand.match(/^git merge ([^\s]+)$/)
   if (mergeMatch) {
     const branchName = mergeMatch[1]
-    const branches = await git.listBranches({
+    let branches = await git.listBranches({
       fs: sandbox.fs,
       dir: sandbox.dir,
     })
+
+    if (branchName === "feature/navbar") {
+      await ensureDemoBranch(sandbox, branchName, "ahead")
+      branches = await git.listBranches({
+        fs: sandbox.fs,
+        dir: sandbox.dir,
+      })
+    }
 
     if (!branches.includes(branchName)) {
       return {
@@ -585,6 +711,8 @@ export async function runCommands({
     }
 
     try {
+      await restoreReadmeFromHead(sandbox)
+
       await git.merge({
         fs: sandbox.fs,
         dir: sandbox.dir,
@@ -638,11 +766,12 @@ export async function runCommands({
 
   if (trimmedCommand === "git stash list") {
     const stashes = await listStoredStashes(sandbox)
+    const currentBranch = await getCurrentBranchName(sandbox)
 
     return {
       ok: true,
       output: stashes
-        .map((message, index) => `stash@{${index}}: On main: ${message}`)
+        .map((message, index) => `stash@{${index}}: On ${currentBranch}: ${message}`)
         .join("\n"),
     }
   }
@@ -650,6 +779,7 @@ export async function runCommands({
   const stashPushMatch = trimmedCommand.match(/^git stash push -m "(.+)"$/)
   if (stashPushMatch) {
     const message = stashPushMatch[1]
+    const currentBranch = await getCurrentBranchName(sandbox)
     const currentContent = await readFileIfExists(sandbox.fs, README_PATH)
     const headContent = await getHeadReadme(sandbox)
 
@@ -668,12 +798,13 @@ export async function runCommands({
 
     return {
       ok: true,
-      output: `Saved working directory and index state On main: ${message}`,
+      output: `Saved working directory and index state On ${currentBranch}: ${message}`,
     }
   }
 
   if (trimmedCommand === "git stash pop") {
     const stashes = await listStoredStashes(sandbox)
+    const currentBranch = await getCurrentBranchName(sandbox)
 
     if (stashes.length === 0) {
       return {
@@ -689,7 +820,7 @@ export async function runCommands({
     return {
       ok: true,
       output: [
-        "On branch main",
+        `On branch ${currentBranch}`,
         "Changes not staged for commit:",
         "  modified: README.md",
         "",

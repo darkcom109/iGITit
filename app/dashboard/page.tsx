@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { getLessonById, lessons, formatLessonStatus } from "@/app/lib/lesson"
+import { formatLessonStatus, getLessonById, lessons } from "@/app/lib/lesson"
 import { DashboardProfileCard } from "@/components/dashboard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -67,6 +67,7 @@ export default async function DashboardPage() {
     : nextLesson
       ? `Next Lesson: ${nextLesson.title}`
       : "Review lessons"
+
   return (
     <div className="space-y-10">
       <section className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -83,13 +84,15 @@ export default async function DashboardPage() {
 
                 <div className="space-y-2">
                   <CardTitle className="text-3xl font-semibold tracking-tight">
-                    {dbUser ? `Welcome back, ${dbUser.username}` : "Your learning dashboard"}
+                    {dbUser
+                      ? `Welcome back, ${dbUser.username}`
+                      : "Your learning dashboard"}
                   </CardTitle>
                   {dbUser ? (
                     <CardDescription className="max-w-2xl text-sm leading-7 text-muted-foreground">
                       {progressRows.length === 0
-                        ? `You have ${totalLessons} guided Git lessons ready. Start with lesson 1 or open the sandbox to practice freely.`
-                        : `You have completed ${completedCount} of ${totalLessons} lessons. ${activeLesson ? `Next up: ${activeLesson.title}.` : nextLesson ? `Next up: ${nextLesson.title}.` : "You have finished every lesson. Review completed lessons or keep practicing in the sandbox."}`}
+                        ? `You have ${totalLessons} guided Git lessons ready. Start with lesson 1 or browse the lesson catalog.`
+                        : `You have completed ${completedCount} of ${totalLessons} lessons. ${activeLesson ? `Next up: ${activeLesson.title}.` : nextLesson ? `Next up: ${nextLesson.title}.` : "You have finished every lesson. Review completed workflows whenever you need a refresher."}`}
                     </CardDescription>
                   ) : (
                     <p className="text-sm text-red-600">{errorMessage}</p>
@@ -100,24 +103,22 @@ export default async function DashboardPage() {
                   <div className="space-y-4">
                     <div className="flex flex-wrap gap-3">
                       <Button asChild>
-                        <Link href={primaryLessonHref}>
-                          {primaryLessonLabel}
-                        </Link>
+                        <Link href={primaryLessonHref}>{primaryLessonLabel}</Link>
                       </Button>
                       <Button asChild variant="outline">
                         <Link href="/learning">Browse lessons</Link>
                       </Button>
-                      <Button asChild variant="outline">
-                        <Link href="/sandbox">Open sandbox</Link>
-                      </Button>
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.2fr_1fr]">
                       <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-sm text-foreground">
-                        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Current workflow</p>
+                        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+                          Current workflow
+                        </p>
                         {activeLesson ? (
                           <>
-                            <p className="text-3xl mt-4 text-bold font-medium text-foreground">
-                              Step {(activeProgress?.currentStep ?? 0) + 1} of {activeLesson.steps.length}
+                            <p className="mt-4 text-3xl font-medium text-foreground">
+                              Step {(activeProgress?.currentStep ?? 0) + 1} of{" "}
+                              {activeLesson.steps.length}
                             </p>
                             <p className="mt-2 text-sm text-muted-foreground">
                               {activeLesson.steps[activeProgress?.currentStep ?? 0]}
@@ -132,7 +133,8 @@ export default async function DashboardPage() {
                           </p>
                         ) : (
                           <p className="mt-2 text-sm text-muted-foreground">
-                            All lessons completed — feel free to revisit any workflow or use the sandbox.
+                            All lessons completed. Revisit any workflow whenever you
+                            need a refresher.
                           </p>
                         )}
                       </div>
@@ -144,7 +146,9 @@ export default async function DashboardPage() {
                         <div className="mt-4 flex flex-1 flex-col justify-between gap-6">
                           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                             <div>
-                              <p className="text-3xl font-semibold">{completionPercent}%</p>
+                              <p className="text-3xl font-semibold">
+                                {completionPercent}%
+                              </p>
                               <p className="mt-1 text-sm text-muted-foreground">
                                 {completedCount} of {totalLessons} lessons completed
                               </p>
@@ -169,7 +173,7 @@ export default async function DashboardPage() {
                 ) : null}
               </div>
             </div>
-            </CardHeader>
+          </CardHeader>
         </Card>
 
         {dbUser ? (
@@ -191,9 +195,12 @@ export default async function DashboardPage() {
         <section className="space-y-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-3xl font-semibold tracking-tight">Your lesson progress</h2>
+              <h2 className="text-3xl font-semibold tracking-tight">
+                Your lesson progress
+              </h2>
               <p className="text-sm text-muted-foreground">
-                Continue the next workflow or revisit lessons you have already mastered.
+                Continue the next workflow or revisit lessons you have already
+                mastered.
               </p>
             </div>
             <div className="rounded-full border border-border/70 bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
@@ -207,7 +214,8 @@ export default async function DashboardPage() {
                 <div className="space-y-3">
                   <p className="text-xl font-semibold">No lesson progress yet</p>
                   <p className="text-sm text-muted-foreground">
-                    Start lesson 1 or open the sandbox to begin learning Git with hands-on workflows.
+                    Start lesson 1 or browse the lesson catalog to begin learning
+                    Git with hands-on workflows.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -215,7 +223,7 @@ export default async function DashboardPage() {
                     <Link href="/lesson/1">Start lesson 1</Link>
                   </Button>
                   <Button asChild variant="outline">
-                    <Link href="/sandbox">Open sandbox</Link>
+                    <Link href="/learning">Browse lessons</Link>
                   </Button>
                 </div>
               </CardContent>
@@ -227,9 +235,13 @@ export default async function DashboardPage() {
                 const lessonTitle = lesson?.title ?? `Lesson ${progress.lessonId}`
                 const totalSteps = lesson?.steps.length ?? 0
                 const completedSteps =
-                  progress.status === "completed" ? totalSteps : progress.currentStep
+                  progress.status === "completed"
+                    ? totalSteps
+                    : progress.currentStep
                 const progressPercent =
-                  totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0
+                  totalSteps > 0
+                    ? Math.round((completedSteps / totalSteps) * 100)
+                    : 0
 
                 return (
                   <Card
@@ -239,7 +251,7 @@ export default async function DashboardPage() {
                     <CardHeader className="space-y-4">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0 space-y-2">
-                          <CardTitle className="text-lg leading-tight min-h-[3rem]">
+                          <CardTitle className="min-h-[3rem] text-lg leading-tight">
                             {lessonTitle}
                           </CardTitle>
                           <CardDescription className="text-sm">
