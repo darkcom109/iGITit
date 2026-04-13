@@ -34,7 +34,7 @@ export function HeroContent({ isAuthenticated }: HeroContentProps) {
             </div>
 
             <div className="space-y-5">
-              <h1 className="max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl">
+              <h1 className="max-w-3xl text-5xl font-semibold tracking-tight">
                 Learn Git workflows by running commands yourself.
               </h1>
               <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
