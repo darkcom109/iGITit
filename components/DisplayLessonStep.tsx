@@ -142,6 +142,249 @@ function getDifficultyBadgeClass(difficulty: ReturnType<typeof getLessonDifficul
   }
 }
 
+function getNextNotice(lesson: Lesson, stepIndex: number) {
+  const nextStep = lesson.steps[stepIndex + 1]
+
+  if (nextStep) {
+    return `Next, notice that you are set up to: ${nextStep}.`
+  }
+
+  return 'Next, notice that the command phase is finished and you can type "quiz" to open the checkpoint.'
+}
+
+function getCommandExplanation(
+  lesson: Lesson,
+  command: string,
+  stepIndex: number
+) {
+  const trimmedCommand = command.trim()
+
+  if (trimmedCommand === "git status") {
+    return {
+      stateChange: "No Git state changed. You only inspected the current branch and working tree.",
+      whyItWorked: "`git status` compares HEAD, the index, and the working tree to summarize what is modified, staged, or clean.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git log --oneline") {
+    return {
+      stateChange: "No Git state changed. You only inspected recent commits in compact form.",
+      whyItWorked: "`git log --oneline` reads commit history and collapses each commit down to a short SHA and subject line.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git log") {
+    return {
+      stateChange: "No Git state changed. You inspected the fuller commit history.",
+      whyItWorked: "`git log` reads commit objects and shows the detailed author and message metadata.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git branch" || trimmedCommand === "git branch -a") {
+    return {
+      stateChange: "No Git state changed. You only inspected the branch references available in the repo.",
+      whyItWorked: "`git branch` reads refs from the repo. With `-a`, it also shows the remote-tracking refs you have locally.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git remote -v") {
+    return {
+      stateChange: "No Git state changed. You inspected how this repo is wired to its remotes.",
+      whyItWorked: "`git remote -v` reads the configured fetch and push URLs for each remote name.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git diff") {
+    return {
+      stateChange: "No Git state changed. You inspected unstaged file changes in the working tree.",
+      whyItWorked: "`git diff` compares the working tree against the index so you can review edits before staging them.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git diff --staged") {
+    return {
+      stateChange: "No Git state changed. You inspected exactly what is currently staged for the next commit.",
+      whyItWorked: "`git diff --staged` compares the index against HEAD, so it shows the patch that would be committed right now.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git add .") {
+    return {
+      stateChange: "Changed files moved into the index, so Git now treats them as staged instead of only modified in the working tree.",
+      whyItWorked: "`git add .` updates the index with the current contents of changed files under the current directory tree.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const addFileMatch = trimmedCommand.match(/^git add ([^\s]+)$/)
+  if (addFileMatch) {
+    return {
+      stateChange: `${addFileMatch[1]} moved into the index, while any other modified files stayed unstaged.`,
+      whyItWorked: `\`git add ${addFileMatch[1]}\` stages only that path instead of staging every change in the repo.`,
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const branchCreateMatch = trimmedCommand.match(/^git (?:checkout -b|switch -c) ([^\s]+)$/)
+  if (branchCreateMatch) {
+    return {
+      stateChange: `A new branch named ${branchCreateMatch[1]} now exists, and HEAD moved onto that branch.`,
+      whyItWorked: "Creating the branch writes a new ref, and checking it out updates the current branch pointer in the working tree.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const switchMatch = trimmedCommand.match(/^git switch ([^\s]+)$/)
+  if (switchMatch) {
+    return {
+      stateChange: `HEAD moved to ${switchMatch[1]}, so new commits will now land on that branch.`,
+      whyItWorked: "`git switch` updates the current branch reference and refreshes the working tree to match that branch.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const renameBranchMatch = trimmedCommand.match(/^git branch -m ([^\s]+)$/)
+  if (renameBranchMatch) {
+    return {
+      stateChange: `The current branch reference was renamed to ${renameBranchMatch[1]}.`,
+      whyItWorked: "`git branch -m` rewrites the branch ref name while keeping the same commit history behind it.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (/^git commit -m "(.+)"$/.test(trimmedCommand)) {
+    return {
+      stateChange: "A new commit was created from the staged snapshot, and the current branch now points at that new commit.",
+      whyItWorked: "`git commit` reads the index, writes a new commit object, and advances the current branch to that commit.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git fetch origin") {
+    return {
+      stateChange: "Your local remote-tracking refs were refreshed, but your current branch was not merged or changed.",
+      whyItWorked: "`git fetch origin` downloads remote ref updates and stores them locally so you can inspect them safely first.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git pull origin main") {
+    return {
+      stateChange: "Your local main branch was checked against origin/main and synchronized if remote changes existed.",
+      whyItWorked: "`git pull` fetches from the remote and then updates the current branch with those fetched changes.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const mergeMatch = trimmedCommand.match(/^git merge ([^\s]+)$/)
+  if (mergeMatch) {
+    return {
+      stateChange: `${mergeMatch[1]} was integrated into the current branch, so the current branch history now includes that work.`,
+      whyItWorked: "`git merge` combines the target branch history into the branch you currently have checked out.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const pushMatch = trimmedCommand.match(/^git push origin ([^\s]+)$/)
+  if (pushMatch) {
+    return {
+      stateChange: `The remote branch ${pushMatch[1]} now has the commits from your current local branch.`,
+      whyItWorked: "`git push origin ...` updates the remote ref so your local branch history is published to origin.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const restoreMatch = trimmedCommand.match(/^git restore ([^\s]+)$/)
+  if (restoreMatch) {
+    return {
+      stateChange: `${restoreMatch[1]} in the working tree was reset back to the version from HEAD.`,
+      whyItWorked: "`git restore` rewrites the working tree copy of a file from the committed version, discarding the local unstaged edit.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  const deleteBranchMatch = trimmedCommand.match(/^git branch -d ([^\s]+)$/)
+  if (deleteBranchMatch) {
+    return {
+      stateChange: `The local branch ${deleteBranchMatch[1]} was removed from the repo's branch refs.`,
+      whyItWorked: "`git branch -d` deletes a merged local branch reference after Git confirms it is safe to remove.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git stash list") {
+    return {
+      stateChange: "No Git state changed. You only inspected the saved stash entries.",
+      whyItWorked: "`git stash list` reads the stash reflog so you can see what saved work is available.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (/^git stash push -m "(.+)"$/.test(trimmedCommand)) {
+    return {
+      stateChange: "Your local changes were saved into the stash and removed from the working tree, leaving the repo clean again.",
+      whyItWorked: "`git stash push` stores the current local work in the stash stack so you can switch context without committing it.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  if (trimmedCommand === "git stash pop") {
+    return {
+      stateChange: "The latest stash was restored into the working tree and removed from the stash list.",
+      whyItWorked: "`git stash pop` reapplies the newest stash entry and drops it once the restore succeeds.",
+      noticeNext: getNextNotice(lesson, stepIndex),
+    }
+  }
+
+  return {
+    stateChange: "The repository state moved forward for the current lesson objective.",
+    whyItWorked: "That command matched the expected Git operation for this step.",
+    noticeNext: getNextNotice(lesson, stepIndex),
+  }
+}
+
+function buildSuccessExplanationMessage(
+  lesson: Lesson,
+  command: string,
+  stepIndex: number
+) {
+  const explanation = getCommandExplanation(lesson, command, stepIndex)
+
+  return [
+    "lesson-explanation:",
+    `state-change: ${explanation.stateChange}`,
+    `why-it-worked: ${explanation.whyItWorked}`,
+    `notice-next: ${explanation.noticeNext}`,
+  ].join("\n")
+}
+
+function doesCommandMatchLessonStep(
+  expectedCommand: string,
+  actualCommand: string,
+  lesson: Lesson
+) {
+  if (actualCommand === expectedCommand) {
+    return true
+  }
+
+  if (
+    lesson.isCapstone &&
+    expectedCommand.startsWith('git commit -m "') &&
+    /^git commit -m "(.+)"$/.test(actualCommand)
+  ) {
+    return true
+  }
+
+  return false
+}
+
 function AnimatedTerminalText({
   text,
   className,
@@ -212,6 +455,8 @@ export default function DisplayLessonStep({
   const commandsComplete = step >= lesson.steps.length
   const awaitingQuiz = commandsComplete && lessonStatus !== "completed"
   const isComplete = lessonStatus === "completed"
+  const showHints = !lesson.isCapstone
+  const showLearnerReply = !isComplete && !lesson.isCapstone
   const lessonDifficulty = getLessonDifficulty(lesson.id)
   const currentCommand = commandsComplete ? undefined : lesson.commands[step]
   const chatStep = Math.min(step, lesson.conversation.length - 1)
@@ -219,7 +464,9 @@ export default function DisplayLessonStep({
     ? buildCompletedConversation(lesson)
     : awaitingQuiz
       ? buildQuizConversation(lessonQuiz.question)
-      : lesson.conversation[chatStep]
+      : lesson.isCapstone
+        ? lesson.conversation[0]
+        : lesson.conversation[chatStep]
   const promptPath = `~/igitit/lesson-${lesson.id}`
   const scrollTerminalToBottom = () => {
     if (!terminalViewportRef.current) {
@@ -266,7 +513,7 @@ export default function DisplayLessonStep({
     setQuizFeedback(null)
     setQuizOpen(false)
 
-    const sandbox = await initializeLessonOneSandbox()
+    const sandbox = await initializeLessonOneSandbox(lesson.id)
     const nextEntries: TerminalEntry[] = [
       {
         type: "system",
@@ -276,7 +523,7 @@ export default function DisplayLessonStep({
       },
     ]
 
-    for (const command of lesson.commands.slice(0, resumeStep)) {
+    for (const [index, command] of lesson.commands.slice(0, resumeStep).entries()) {
       const result = await runLessonOneCommand(sandbox, command)
 
       if (!result.ok) {
@@ -288,6 +535,13 @@ export default function DisplayLessonStep({
         command,
         output: result.output,
         ok: result.ok,
+        animate: false,
+      })
+
+      nextEntries.push({
+        type: "system",
+        text: buildSuccessExplanationMessage(lesson, command, index),
+        tone: "muted",
         animate: false,
       })
     }
@@ -500,7 +754,7 @@ export default function DisplayLessonStep({
         return
       }
 
-      if (command !== currentCommand) {
+      if (!doesCommandMatchLessonStep(currentCommand, command, lesson)) {
         setTerminalEntries((previousEntries) => [
           ...previousEntries,
           {
@@ -525,6 +779,15 @@ export default function DisplayLessonStep({
       } catch (error) {
         console.error(error)
       }
+
+      setTerminalEntries((previousEntries) => [
+        ...previousEntries,
+        {
+          type: "system",
+          text: buildSuccessExplanationMessage(lesson, command, step),
+          tone: "muted",
+        },
+      ])
 
       if (nextStep >= lesson.steps.length) {
         setTerminalEntries((previousEntries) => [
@@ -594,57 +857,66 @@ export default function DisplayLessonStep({
               >
                 {formatLessonDifficulty(lessonDifficulty)}
               </div>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="h-9 rounded-full border-border/70 bg-background px-4 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
-                  >
-                    Hints
-                  </Button>
-                </DialogTrigger>
+              {lesson.isCapstone ? (
+                <div className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-800">
+                  Capstone
+                </div>
+              ) : null}
+              {showHints ? (
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-9 rounded-full border-border/70 bg-background px-4 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground"
+                    >
+                      Hints
+                    </Button>
+                  </DialogTrigger>
 
-                <DialogContent className="overflow-hidden p-0">
-                  <DialogHeader>
-                    <DialogTitle>Lesson hints</DialogTitle>
-                    <DialogDescription>
-                      Commands for this lesson and what each one is doing.
-                    </DialogDescription>
-                  </DialogHeader>
+                  <DialogContent className="overflow-hidden p-0">
+                    <DialogHeader>
+                      <DialogTitle>Lesson hints</DialogTitle>
+                      <DialogDescription>
+                        Commands for this lesson and what each one is doing.
+                      </DialogDescription>
+                    </DialogHeader>
 
-                  <div className="max-h-[28rem] overflow-y-auto px-6 py-5">
-                    <div className="grid gap-3 md:grid-cols-2">
-                      {lesson.commands.map((command, index) => (
-                        <div
-                          key={`${lesson.id}-hint-${command}`}
-                          className="rounded-xl border border-border/70 bg-muted/25 p-4"
-                        >
-                          <p className="font-mono text-sm text-foreground">{command}</p>
-                          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                            {lesson.steps[index] ?? "Practice this command in the lesson sandbox."}
-                          </p>
-                        </div>
-                      ))}
+                    <div className="max-h-[28rem] overflow-y-auto px-6 py-5">
+                      <div className="grid gap-3 md:grid-cols-2">
+                        {lesson.commands.map((command, index) => (
+                          <div
+                            key={`${lesson.id}-hint-${command}`}
+                            className="rounded-xl border border-border/70 bg-muted/25 p-4"
+                          >
+                            <p className="font-mono text-sm text-foreground">{command}</p>
+                            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                              {lesson.steps[index] ?? "Practice this command in the lesson sandbox."}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
 
-                  <DialogFooter className="border-t border-border pt-4">
-                    <DialogClose asChild>
-                      <Button type="button" variant="outline">
-                        Close
-                      </Button>
-                    </DialogClose>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
+                    <DialogFooter className="border-t border-border pt-4">
+                      <DialogClose asChild>
+                        <Button type="button" variant="outline">
+                          Close
+                        </Button>
+                      </DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              ) : null}
               <div className="rounded-full border border-border/70 bg-muted/60 px-3 py-1 text-sm font-medium text-muted-foreground">
                 {isComplete
                   ? "Completed"
                   : awaitingQuiz
                     ? "Quiz checkpoint"
-                    : `Step ${step + 1} of ${lesson.steps.length}`}
+                    : lesson.isCapstone
+                      ? "Capstone challenge"
+                      : `Step ${step + 1} of ${lesson.steps.length}`}
               </div>
             </div>
           </div>
@@ -745,7 +1017,7 @@ export default function DisplayLessonStep({
                     </div>
                   </div>
 
-                  {!isComplete ? (
+                  {showLearnerReply ? (
                     <div className="flex items-start justify-end gap-3">
                       <div className="max-w-[80%] rounded-[22px] rounded-tr-none bg-emerald-500 px-4 py-3 text-sm leading-6 text-slate-950">
                         <p className="font-semibold text-[10px] uppercase tracking-[0.2em] text-slate-800">You</p>
@@ -834,7 +1106,9 @@ export default function DisplayLessonStep({
                             ? 'type "again" and press enter'
                             : awaitingQuiz
                               ? 'type "quiz" and press enter'
-                            : "type a git command"
+                              : lesson.isCapstone
+                                ? "figure out the next git command"
+                                : "type a git command"
                         }
                         className="h-auto min-w-0 flex-1 border-none bg-transparent pl-1 pr-0 py-0 font-mono text-[13px] text-slate-100 shadow-none ring-0 placeholder:text-slate-600 focus-visible:border-none focus-visible:ring-0"
                         autoComplete="off"

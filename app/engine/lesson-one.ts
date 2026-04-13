@@ -7,8 +7,10 @@ import {
 
 export type { GitCommandResult, GitSandboxInstance }
 
-export async function initializeLessonOneSandbox(): Promise<GitSandboxInstance> {
-  return initialiseSandbox()
+export async function initializeLessonOneSandbox(
+  lessonId: string
+): Promise<GitSandboxInstance> {
+  return initialiseSandbox(lessonId)
 }
 
 export async function runLessonOneCommand(

@@ -70,7 +70,9 @@ export default async function DashboardPage() {
   const primaryLessonLabel = activeLesson
     ? `Continue ${activeLesson.title}`
     : nextLesson
-      ? `Next Lesson: ${nextLesson.title}`
+      ? nextLesson.isCapstone
+        ? nextLesson.title
+        : `Next Lesson: ${nextLesson.title}`
       : "Review lessons"
   const getDifficultyBadgeClass = (difficulty: ReturnType<typeof getLessonDifficulty>) => {
     switch (difficulty) {
@@ -137,15 +139,24 @@ export default async function DashboardPage() {
                         {activeLesson ? (
                           <>
                             <p className="mt-4 text-3xl font-medium text-foreground">
-                              Step {(activeProgress?.currentStep ?? 0) + 1} of{" "}
-                              {activeLesson.steps.length}
+                              {activeLesson.isCapstone
+                                ? "Capstone in progress"
+                                : `Step ${(activeProgress?.currentStep ?? 0) + 1} of ${activeLesson.steps.length}`}
                             </p>
-                            <p className="mt-2 text-sm text-muted-foreground">
-                              {activeLesson.steps[activeProgress?.currentStep ?? 0]}
-                            </p>
-                            <p className="mt-3 text-sm font-mono text-foreground">
-                              {activeLesson.commands[activeProgress?.currentStep ?? 0]}
-                            </p>
+                            {activeLesson.isCapstone ? (
+                              <p className="mt-2 text-sm text-muted-foreground">
+                                Capstone lesson: work from the repo state and your Git knowledge. The next-step hint is intentionally hidden.
+                              </p>
+                            ) : (
+                              <>
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                  {activeLesson.steps[activeProgress?.currentStep ?? 0]}
+                                </p>
+                                <p className="mt-3 text-sm font-mono text-foreground">
+                                  {activeLesson.commands[activeProgress?.currentStep ?? 0]}
+                                </p>
+                              </>
+                            )}
                           </>
                         ) : progressRows.length === 0 ? (
                           <p className="mt-2 text-sm text-muted-foreground">
@@ -279,12 +290,14 @@ export default async function DashboardPage() {
                             {lesson?.summary}
                           </CardDescription>
                         </div>
-                        <Badge
-                          variant="secondary"
-                          className={getDifficultyBadgeClass(difficulty)}
-                        >
-                          {formatLessonDifficulty(difficulty)}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge
+                            variant="secondary"
+                            className={getDifficultyBadgeClass(difficulty)}
+                          >
+                            {formatLessonDifficulty(difficulty)}
+                          </Badge>
+                        </div>
                       </div>
                     </CardHeader>
 
@@ -304,7 +317,9 @@ export default async function DashboardPage() {
                           <p className="text-sm font-medium text-foreground">
                             {progress.status === "completed"
                               ? "Workflow complete"
-                              : `Next: ${lesson?.steps[progress.currentStep] ?? "Resume lesson"}`}
+                              : lesson?.isCapstone
+                                ? "Capstone challenge in progress"
+                                : `Next: ${lesson?.steps[progress.currentStep] ?? "Resume lesson"}`}
                           </p>
                           <p className="text-sm text-muted-foreground">
                             {progressPercent}% finished

@@ -38,6 +38,7 @@ export interface Lesson {
     initials: string
     hue: LessonLogoHue
   }
+  isCapstone?: boolean
 }
 
 const lessonDifficultyMap: Record<string, LessonDifficulty> = {
@@ -61,6 +62,9 @@ const lessonDifficultyMap: Record<string, LessonDifficulty> = {
   "18": "hard",
   "19": "hard",
   "20": "hard",
+  "21": "hard",
+  "22": "hard",
+  "23": "hard",
 }
 
 const lessonQuizMap: Record<string, LessonQuiz> = {
@@ -283,6 +287,39 @@ const lessonQuizMap: Record<string, LessonQuiz> = {
     ],
     correctAnswer: 2,
     explanation: "`git stash pop` reapplies the latest stash and removes that stash entry.",
+  },
+  "21": {
+    question: "In the feature delivery capstone, which command actually publishes the branch to origin?",
+    options: [
+      "git add .",
+      'git commit -m "add navbar"',
+      "git push origin feature/navbar",
+      "git status",
+    ],
+    correctAnswer: 2,
+    explanation: "`git push origin feature/navbar` is the step that publishes the local feature branch to the remote.",
+  },
+  "22": {
+    question: "Why do you run `git fetch origin` before checking all branches in the remote sync capstone?",
+    options: [
+      "To update remote refs locally before reviewing the full branch picture",
+      "To rename the current branch",
+      "To stage incoming changes automatically",
+      "To delete stale branches from the remote",
+    ],
+    correctAnswer: 0,
+    explanation: "Fetching refreshes your local view of remote refs so branch inspection is based on current remote data.",
+  },
+  "23": {
+    question: "After a successful merge capstone, why is `git branch -d feature/navbar` the right cleanup step?",
+    options: [
+      "It renames the merged branch for later use",
+      "It deletes the merged local feature branch that is no longer needed",
+      "It pushes the merged branch back to origin",
+      "It resets main to the feature branch commit",
+    ],
+    correctAnswer: 1,
+    explanation: "Once the feature branch is merged, deleting the local branch is a normal cleanup step.",
   },
 }
 
@@ -1034,6 +1071,147 @@ export const lessons: Lesson[] = [
       initials: "SP",
       hue: "violet",
     },
+  },
+  {
+    id: "21",
+    slug: "capstone-ship-feature-branch",
+    title: "Capstone: Ship a feature branch",
+    summary: "Finish a full feature-branch workflow without direct command hints.",
+    scenario:
+      "You have enough Git basics now. Take a small feature from inspection through remote publication using the workflow you have already practiced.",
+    goal:
+      "Inspect the repo, create the feature branch, stage the work, commit it, and publish the branch.",
+    steps: [
+      "Inspect the current repo state before starting the feature work",
+      "Create and move onto the feature branch for the navbar work",
+      "Stage the working tree changes",
+      "Commit the staged work with the navbar message",
+      "Publish the feature branch to origin",
+    ],
+    commands: [
+      "git status",
+      "git checkout -b feature/navbar",
+      "git add .",
+      'git commit -m "add navbar"',
+      "git push origin feature/navbar",
+    ],
+    conversation: [
+      {
+        boss: "You are on your own for this one. Ship the navbar work from local changes to a published remote feature branch. I am not giving you the command sequence.",
+        you: "I'll work through the full branch workflow from memory.",
+      },
+      {
+        boss: "Now move the navbar work onto its own feature branch instead of using main.",
+        you: "I'll create the feature branch and continue there.",
+      },
+      {
+        boss: "Get the current changes into the index so they are ready to commit.",
+        you: "I'll stage the working tree changes now.",
+      },
+      {
+        boss: "Record the navbar work in history with a clear commit message that describes what changed.",
+        you: "I'll commit the staged work with a sensible message.",
+      },
+      {
+        boss: "Finish the workflow by publishing the feature branch to origin.",
+        you: "I'll publish the branch to the remote now.",
+      },
+    ],
+    logo: {
+      initials: "CP",
+      hue: "indigo",
+    },
+    isCapstone: true,
+  },
+  {
+    id: "22",
+    slug: "capstone-sync-with-origin",
+    title: "Capstone: Sync with origin",
+    summary: "Handle remote inspection and syncing from memory with no inline hints.",
+    scenario:
+      "You have been asked to confirm the remote setup, refresh your remote refs, inspect the full branch picture, and make sure main is up to date.",
+    goal:
+      "Inspect remotes, fetch from origin, review all branches, and pull the latest main branch.",
+    steps: [
+      "Inspect the configured remotes",
+      "Refresh the remote refs from origin",
+      "Review the full local and remote branch picture",
+      "Pull the latest changes from origin/main",
+    ],
+    commands: [
+      "git remote -v",
+      "git fetch origin",
+      "git branch -a",
+      "git pull origin main",
+    ],
+    conversation: [
+      {
+        boss: "Treat this like a real sync task. Verify the remote setup, refresh your remote refs, inspect the branch picture, and make sure main is up to date without step-by-step prompting.",
+        you: "I'll work through the remote sync flow from memory.",
+      },
+      {
+        boss: "Refresh your view of the remote branches before you inspect them.",
+        you: "I'll update the remote refs now.",
+      },
+      {
+        boss: "Now review the full branch picture, including the remote branches.",
+        you: "I'll inspect the combined local and remote branch list.",
+      },
+      {
+        boss: "Once you have confirmed the setup, update main with the latest changes from origin.",
+        you: "I'll pull the latest main branch changes now.",
+      },
+    ],
+    logo: {
+      initials: "SO",
+      hue: "cyan",
+    },
+    isCapstone: true,
+  },
+  {
+    id: "23",
+    slug: "capstone-merge-and-clean-up",
+    title: "Capstone: Merge and clean up",
+    summary: "Run a branch cleanup workflow end to end with only high-level guidance.",
+    scenario:
+      "A teammate finished the navbar work on a feature branch. Your job is to inspect the branch list, merge that work into main, and clean up the merged branch afterward.",
+    goal:
+      "Inspect branches, merge the feature branch into main, delete the merged branch, and confirm cleanup.",
+    steps: [
+      "Inspect the available local branches before the merge",
+      "Merge the navbar feature branch into main",
+      "Delete the merged local feature branch",
+      "Confirm the branch list after cleanup",
+    ],
+    commands: [
+      "git branch",
+      "git merge feature/navbar",
+      "git branch -d feature/navbar",
+      "git branch",
+    ],
+    conversation: [
+      {
+        boss: "The navbar work is ready. Fold it into main and leave the local branch list clean when you are done. You need to decide the command order yourself.",
+        you: "I'll handle the merge and cleanup sequence from memory.",
+      },
+      {
+        boss: "Bring the navbar branch into main now that the work is ready.",
+        you: "I'll merge the feature work into main.",
+      },
+      {
+        boss: "Clean up the merged feature branch so the local branch list stays tidy.",
+        you: "I'll remove the merged local branch.",
+      },
+      {
+        boss: "Verify the branch list one more time so we know the cleanup is done.",
+        you: "I'll confirm the final branch state now.",
+      },
+    ],
+    logo: {
+      initials: "MC",
+      hue: "amber",
+    },
+    isCapstone: true,
   },
 ]
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { UserButton } from "@clerk/nextjs"
+import { UserButton, SignOutButton } from "@clerk/nextjs"
 import { Award, BookOpen, LayoutDashboard, Menu, Terminal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -140,7 +140,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
           {isAuthenticated ? (
             <>
               <Button asChild variant="outline" className="hidden md:inline-flex">
-                <Link href="/learning">Open lessons</Link>
+                <SignOutButton />
               </Button>
               <UserButton
                 appearance={{
