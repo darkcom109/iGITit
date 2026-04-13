@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
+import { BookOpen, ChartColumn, Sparkles, Target } from "lucide-react"
 
 import {
   formatLessonDifficulty,
@@ -7,7 +8,6 @@ import {
   getLessonDifficulty,
   lessons,
 } from "@/app/lib/lesson"
-import { DashboardProfileCard } from "@/components/dashboard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -21,6 +21,15 @@ import {
 import { db } from "@/db"
 import { getOrCreateUser } from "@/db/get-or-create-user"
 import { lessonProgress } from "@/db/schema"
+
+const lessonStageDefinitions = [
+  { label: "Intro", start: 1, end: 5 },
+  { label: "Workflows", start: 6, end: 10 },
+  { label: "Remotes", start: 11, end: 14 },
+  { label: "Branches", start: 15, end: 18 },
+  { label: "Recovery", start: 19, end: 20 },
+  { label: "Capstones", start: 21, end: 23 },
+]
 
 export default async function DashboardPage() {
   let dbUser: Awaited<ReturnType<typeof getOrCreateUser>> | null = null
@@ -46,6 +55,7 @@ export default async function DashboardPage() {
   const activeCount = progressRows.filter(
     (progress) => progress.status === "in_progress"
   ).length
+  const trackedCount = progressRows.length
 
   const activeProgress =
     progressRows.find((progress) => progress.status !== "completed") ?? null
@@ -74,6 +84,35 @@ export default async function DashboardPage() {
         ? nextLesson.title
         : `Next Lesson: ${nextLesson.title}`
       : "Review lessons"
+  const focusLessonId = activeProgress
+    ? Number(activeProgress.lessonId)
+    : nextLesson
+      ? Number(nextLesson.id)
+      : null
+  const stageBars = lessonStageDefinitions.map((stage) => {
+    const stageLessons = lessons.filter((lesson) => {
+      const lessonId = Number(lesson.id)
+      return lessonId >= stage.start && lessonId <= stage.end
+    })
+    const completedInStage = stageLessons.filter((lesson) =>
+      completedLessonIds.has(lesson.id)
+    ).length
+    const percent =
+      stageLessons.length > 0
+        ? Math.round((completedInStage / stageLessons.length) * 100)
+        : 0
+
+    return {
+      ...stage,
+      percent,
+      completedInStage,
+      total: stageLessons.length,
+      isFocus:
+        focusLessonId !== null &&
+        focusLessonId >= stage.start &&
+        focusLessonId <= stage.end,
+    }
+  })
   const getDifficultyBadgeClass = (difficulty: ReturnType<typeof getLessonDifficulty>) => {
     switch (difficulty) {
       case "easy":
@@ -89,11 +128,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-10">
-      <section className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-        <Card className="rounded-[2rem] border-border/70 bg-card/90 shadow-none ring-1 ring-primary/10">
-          <CardHeader className="px-6 py-6">
-            <div className="space-y-6">
-              <div className="space-y-4">
+      <section>
+        <Card className="rounded-[2rem] border-border/70 bg-card/95 py-0 shadow-sm ring-1 ring-primary/10">
+          <CardContent className="space-y-6 p-6">
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+              <div className="space-y-3">
                 <Badge
                   variant="secondary"
                   className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.18em]"
@@ -117,109 +156,183 @@ export default async function DashboardPage() {
                     <p className="text-sm text-red-600">{errorMessage}</p>
                   )}
                 </div>
+              </div>
 
-                {dbUser ? (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap gap-3">
-                      <Button asChild>
-                        <Link href={primaryLessonHref}>{primaryLessonLabel}</Link>
-                      </Button>
-                      <Button asChild variant="outline">
-                        <Link href="/learning">Browse lessons</Link>
-                      </Button>
-                      <Button asChild variant="outline">
-                        <Link href="/achievements">View achievements</Link>
-                      </Button>
-                    </div>
-                    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.2fr_1fr]">
-                      <div className="rounded-2xl border border-border/70 bg-muted/30 p-4 text-sm text-foreground">
-                        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
-                          Current workflow
+              {dbUser ? (
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild>
+                    <Link href={primaryLessonHref}>{primaryLessonLabel}</Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href="/learning">Browse lessons</Link>
+                  </Button>
+                  <Button asChild variant="outline">
+                    <Link href="/achievements">View achievements</Link>
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+
+            {dbUser ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-[1.5rem] border border-border/70 bg-muted/25 p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                        <BookOpen className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Tracked</p>
+                        <p className="text-2xl font-semibold text-foreground">
+                          {trackedCount}
                         </p>
-                        {activeLesson ? (
-                          <>
-                            <p className="mt-4 text-3xl font-medium text-foreground">
-                              {activeLesson.isCapstone
-                                ? "Capstone in progress"
-                                : `Step ${(activeProgress?.currentStep ?? 0) + 1} of ${activeLesson.steps.length}`}
-                            </p>
-                            {activeLesson.isCapstone ? (
-                              <p className="mt-2 text-sm text-muted-foreground">
-                                Capstone lesson: work from the repo state and your Git knowledge. The next-step hint is intentionally hidden.
-                              </p>
-                            ) : (
-                              <>
-                                <p className="mt-2 text-sm text-muted-foreground">
-                                  {activeLesson.steps[activeProgress?.currentStep ?? 0]}
-                                </p>
-                                <p className="mt-3 text-sm font-mono text-foreground">
-                                  {activeLesson.commands[activeProgress?.currentStep ?? 0]}
-                                </p>
-                              </>
-                            )}
-                          </>
-                        ) : progressRows.length === 0 ? (
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            Start the first lesson to unlock hands-on Git practice.
-                          </p>
-                        ) : (
-                          <p className="mt-2 text-sm text-muted-foreground">
-                            All lessons completed. Revisit any workflow whenever you
-                            need a refresher.
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="flex min-h-[13rem] w-full flex-col rounded-[1.75rem] border border-border/70 bg-muted/30 p-5 shadow-sm">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                          Course progress
-                        </p>
-                        <div className="mt-4 flex flex-1 flex-col justify-between gap-6">
-                          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                            <div>
-                              <p className="text-3xl font-semibold">
-                                {completionPercent}%
-                              </p>
-                              <p className="mt-1 text-sm text-muted-foreground">
-                                {completedCount} of {totalLessons} lessons completed
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="space-y-3">
-                            <Progress
-                              value={completionPercent}
-                              className="h-2.5 rounded-full"
-                              animate
-                            />
-                            <div className="flex items-center justify-between text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                              <span>Started</span>
-                              <span>Mastered</span>
-                            </div>
-                          </div>
-                        </div>
                       </div>
                     </div>
                   </div>
-                ) : null}
-              </div>
-            </div>
-          </CardHeader>
-        </Card>
 
-        {dbUser ? (
-          <DashboardProfileCard fallbackUsername={dbUser.username} />
-        ) : (
-          <Card className="border-border/70 bg-card/90 shadow-sm">
-            <CardHeader>
-              <CardTitle>Profile</CardTitle>
-              <CardDescription>Unable to load your account details.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-red-600">{errorMessage}</p>
-            </CardContent>
-          </Card>
-        )}
+                  <div className="rounded-[1.5rem] border border-border/70 bg-muted/25 p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">
+                        <Sparkles className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Active</p>
+                        <p className="text-2xl font-semibold text-foreground">
+                          {activeCount}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[1.5rem] border border-border/70 bg-muted/25 p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-violet-100 text-violet-700">
+                        <Target className="size-5" />
+                      </span>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Completed</p>
+                        <p className="text-2xl font-semibold text-foreground">
+                          {completedCount}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-[1.35fr_0.95fr]">
+                  <div className="rounded-[1.75rem] border border-border/70 bg-muted/20 p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          Learning graph
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Progress by lesson stage across the full track.
+                        </p>
+                      </div>
+                      <span className="inline-flex size-10 items-center justify-center rounded-full bg-background text-muted-foreground shadow-sm">
+                        <ChartColumn className="size-5" />
+                      </span>
+                    </div>
+
+                    <div className="mt-8 flex h-60 items-end justify-between gap-3">
+                      {stageBars.map((stage) => (
+                        <div
+                          key={stage.label}
+                          className="flex min-w-0 flex-1 flex-col items-center gap-3"
+                        >
+                          <div className="flex h-44 w-full items-end rounded-[1.25rem] bg-background p-2">
+                            <div
+                              className={`w-full rounded-[0.9rem] transition-all ${
+                                stage.isFocus
+                                  ? "bg-[linear-gradient(180deg,#8b5cf6,#4f46e5)]"
+                                  : "bg-slate-200"
+                              }`}
+                              style={{
+                                height: `${Math.max(18, stage.percent)}%`,
+                              }}
+                            />
+                          </div>
+
+                          <div className="space-y-1 text-center">
+                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                              {stage.label}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {stage.completedInStage}/{stage.total}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-[1.75rem] border border-border/70 bg-muted/20 p-5">
+                    <p className="text-sm font-medium text-foreground">
+                      Current workflow
+                    </p>
+                    {activeLesson ? (
+                      <>
+                        <p className="mt-4 text-3xl font-medium text-foreground">
+                          {activeLesson.isCapstone
+                            ? "Capstone in progress"
+                            : `Step ${(activeProgress?.currentStep ?? 0) + 1} of ${activeLesson.steps.length}`}
+                        </p>
+                        {activeLesson.isCapstone ? (
+                          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                            Work from the repo state and your Git knowledge. The next-step hint is intentionally hidden.
+                          </p>
+                        ) : (
+                          <>
+                            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                              {activeLesson.steps[activeProgress?.currentStep ?? 0]}
+                            </p>
+                            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                              Course progress
+                            </p>
+                            <div className="mt-3 space-y-3">
+                              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                                <span>
+                                  {completedCount} of {totalLessons} lessons completed
+                                </span>
+                                <span className="font-medium text-foreground">
+                                  {completionPercent}%
+                                </span>
+                              </div>
+                              <Progress
+                                value={completionPercent}
+                                className="h-2.5 rounded-full"
+                                animate
+                              />
+                            </div>
+                          </>
+                        )}
+                      </>
+                    ) : progressRows.length === 0 ? (
+                      <>
+                        <p className="mt-4 text-3xl font-medium text-foreground">
+                          Ready to start
+                        </p>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                          Start the first lesson to unlock hands-on Git practice and begin filling out the learning graph.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="mt-4 text-3xl font-medium text-foreground">
+                          Track complete
+                        </p>
+                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                          All lessons completed. Revisit any workflow whenever you need a refresher.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </>
+            ) : null}
+          </CardContent>
+        </Card>
       </section>
 
       {dbUser ? (
