@@ -3,6 +3,8 @@ export interface LessonConversationStep {
   you: string
 }
 
+export type LessonDifficulty = "easy" | "medium" | "hard"
+
 export type LessonLogoHue =
   | "sky"
   | "emerald"
@@ -29,6 +31,29 @@ export interface Lesson {
     initials: string
     hue: LessonLogoHue
   }
+}
+
+const lessonDifficultyMap: Record<string, LessonDifficulty> = {
+  "1": "easy",
+  "2": "easy",
+  "3": "easy",
+  "4": "easy",
+  "5": "easy",
+  "6": "easy",
+  "7": "easy",
+  "8": "easy",
+  "9": "easy",
+  "10": "easy",
+  "11": "medium",
+  "12": "medium",
+  "13": "medium",
+  "14": "medium",
+  "15": "medium",
+  "16": "medium",
+  "17": "hard",
+  "18": "hard",
+  "19": "hard",
+  "20": "hard",
 }
 
 export const lessons: Lesson[] = [
@@ -786,6 +811,10 @@ export function getLessonById(id: string) {
   return lessons.find((lesson) => lesson.id === id)
 }
 
+export function getLessonDifficulty(id: string): LessonDifficulty {
+  return lessonDifficultyMap[id] ?? "easy"
+}
+
 export type LessonStatus = "not_started" | "in_progress" | "completed"
 
 export function formatLessonStatus(status: string) {
@@ -796,6 +825,19 @@ export function formatLessonStatus(status: string) {
       return "In progress"
     case "completed":
       return "Completed"
+    default:
+      return "Unknown"
+  }
+}
+
+export function formatLessonDifficulty(difficulty: LessonDifficulty) {
+  switch (difficulty) {
+    case "easy":
+      return "Easy"
+    case "medium":
+      return "Medium"
+    case "hard":
+      return "Hard"
     default:
       return "Unknown"
   }

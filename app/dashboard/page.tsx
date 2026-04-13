@@ -1,7 +1,12 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { formatLessonStatus, getLessonById, lessons } from "@/app/lib/lesson"
+import {
+  formatLessonDifficulty,
+  getLessonById,
+  getLessonDifficulty,
+  lessons,
+} from "@/app/lib/lesson"
 import { DashboardProfileCard } from "@/components/dashboard"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -67,6 +72,18 @@ export default async function DashboardPage() {
     : nextLesson
       ? `Next Lesson: ${nextLesson.title}`
       : "Review lessons"
+  const getDifficultyBadgeClass = (difficulty: ReturnType<typeof getLessonDifficulty>) => {
+    switch (difficulty) {
+      case "easy":
+        return "rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
+      case "medium":
+        return "rounded-full bg-amber-100 text-amber-800 hover:bg-amber-100"
+      case "hard":
+        return "rounded-full bg-rose-100 text-rose-800 hover:bg-rose-100"
+      default:
+        return "rounded-full"
+    }
+  }
 
   return (
     <div className="space-y-10">
@@ -107,6 +124,9 @@ export default async function DashboardPage() {
                       </Button>
                       <Button asChild variant="outline">
                         <Link href="/learning">Browse lessons</Link>
+                      </Button>
+                      <Button asChild variant="outline">
+                        <Link href="/achievements">View achievements</Link>
                       </Button>
                     </div>
                     <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[1.2fr_1fr]">
@@ -233,6 +253,7 @@ export default async function DashboardPage() {
               {progressRows.map((progress) => {
                 const lesson = getLessonById(String(progress.lessonId))
                 const lessonTitle = lesson?.title ?? `Lesson ${progress.lessonId}`
+                const difficulty = getLessonDifficulty(String(progress.lessonId))
                 const totalSteps = lesson?.steps.length ?? 0
                 const completedSteps =
                   progress.status === "completed"
@@ -259,10 +280,10 @@ export default async function DashboardPage() {
                           </CardDescription>
                         </div>
                         <Badge
-                          variant="outline"
-                          className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]"
+                          variant="secondary"
+                          className={getDifficultyBadgeClass(difficulty)}
                         >
-                          {formatLessonStatus(progress.status)}
+                          {formatLessonDifficulty(difficulty)}
                         </Badge>
                       </div>
                     </CardHeader>

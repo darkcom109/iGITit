@@ -1,7 +1,11 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
 
-import { lessons, formatLessonStatus } from "@/app/lib/lesson"
+import {
+  formatLessonDifficulty,
+  getLessonDifficulty,
+  lessons,
+} from "@/app/lib/lesson"
 import { SiteHeader } from "@/components/SiteHeader"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
@@ -69,6 +73,7 @@ export default async function LearningPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
               {lessons.map((lesson) => {
                 const progress = progressMap.get(lesson.id)
+                const difficulty = getLessonDifficulty(lesson.id)
                 const status = progress?.status ?? "not_started"
                 const completedStepCount =
                   status === "completed"
@@ -89,8 +94,17 @@ export default async function LearningPage() {
                           </CardTitle>
                         </div>
 
-                        <Badge variant="outline" className="rounded-full uppercase tracking-[0.16em]">
-                          {formatLessonStatus(status as "not_started" | "in_progress" | "completed")}
+                        <Badge
+                          variant="secondary"
+                          className={
+                            difficulty === "easy"
+                              ? "rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-100"
+                              : difficulty === "medium"
+                                ? "rounded-full bg-amber-100 text-amber-800 hover:bg-amber-100"
+                                : "rounded-full bg-rose-100 text-rose-800 hover:bg-rose-100"
+                          }
+                        >
+                          {formatLessonDifficulty(difficulty)}
                         </Badge>
                       </div>
                     </CardHeader>

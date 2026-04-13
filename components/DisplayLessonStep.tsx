@@ -7,7 +7,11 @@ import {
   initializeLessonOneSandbox,
   runLessonOneCommand,
 } from "@/app/engine/lesson-one"
-import { Lesson } from "@/app/lib/lesson"
+import {
+  formatLessonDifficulty,
+  getLessonDifficulty,
+  Lesson,
+} from "@/app/lib/lesson"
 import { cn } from "@/lib/utils"
 
 import { Button } from "./ui/button"
@@ -94,6 +98,19 @@ function buildCompletedConversation(lesson: Lesson) {
   }
 }
 
+function getDifficultyBadgeClass(difficulty: ReturnType<typeof getLessonDifficulty>) {
+  switch (difficulty) {
+    case "easy":
+      return "border-emerald-200 bg-emerald-100 text-emerald-800"
+    case "medium":
+      return "border-amber-200 bg-amber-100 text-amber-800"
+    case "hard":
+      return "border-rose-200 bg-rose-100 text-rose-800"
+    default:
+      return "border-border/70 bg-muted/60 text-muted-foreground"
+  }
+}
+
 export default function DisplayLessonStep({
   lesson,
   initialStep,
@@ -107,6 +124,7 @@ export default function DisplayLessonStep({
   const terminalViewportRef = useRef<HTMLDivElement | null>(null)
 
   const isComplete = step >= lesson.steps.length
+  const lessonDifficulty = getLessonDifficulty(lesson.id)
   const currentCommand = lesson.commands[step]
   const currentStepTitle = isComplete ? "Lesson complete" : lesson.steps[step]
   const chatStep = Math.min(step, lesson.conversation.length - 1)
@@ -361,6 +379,14 @@ export default function DisplayLessonStep({
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
+              <div
+                className={cn(
+                  "rounded-full border px-3 py-1 text-sm font-medium",
+                  getDifficultyBadgeClass(lessonDifficulty)
+                )}
+              >
+                {formatLessonDifficulty(lessonDifficulty)}
+              </div>
               <Dialog>
                 <DialogTrigger asChild>
                   <Button

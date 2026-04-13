@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { UserButton } from "@clerk/nextjs"
-import { BookOpen, LayoutDashboard, Menu, Terminal } from "lucide-react"
+import { Award, BookOpen, LayoutDashboard, Menu, Terminal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -29,6 +29,7 @@ interface NavigationItem {
 const authenticatedNavigation: NavigationItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/learning", label: "Lessons", icon: BookOpen },
+  { href: "/achievements", label: "Achievements", icon: Award },
 ]
 
 const guestNavigation: NavigationItem[] = [
