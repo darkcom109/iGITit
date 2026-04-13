@@ -116,7 +116,7 @@ function buildQuizConversation(question: string) {
       "Before I mark the lesson complete, answer this check:",
       question,
     ].join("\n"),
-    you: "I'll answer the checkpoint below before closing out the lesson.",
+    you: 'I will open the checkpoint by typing `quiz` in the terminal.',
   }
 }
 
@@ -125,7 +125,7 @@ function buildQuizReadyMessage(question: string) {
     "quiz-status: unlocked",
     "Command phase complete.",
     question,
-    "Choose an answer below to complete the lesson.",
+    'Type "quiz" and press enter to open the checkpoint.',
   ].join("\n")
 }
 
@@ -439,12 +439,28 @@ export default function DisplayLessonStep({
     }
 
     if (awaitingQuiz) {
+      if (command.toLowerCase() === "quiz") {
+        setTerminalEntries((previousEntries) => [
+          ...previousEntries,
+          {
+            type: "command",
+            command,
+            output: "Opening checkpoint quiz...",
+            ok: true,
+          },
+        ])
+        setInput("")
+        setQuizOpen(true)
+        return
+      }
+
       setTerminalEntries((previousEntries) => [
         ...previousEntries,
-          {
-            type: "system",
-          text: 'Use the "Take quiz" button to finish the checkpoint before typing more commands.',
-          tone: "muted",
+        {
+          type: "command",
+          command,
+          output: 'Type "quiz" and press enter to open the checkpoint.',
+          ok: false,
         },
       ])
       setInput("")
@@ -636,91 +652,83 @@ export default function DisplayLessonStep({
 
         <CardContent className="px-6 pb-6">
           <div className="space-y-6">
-            {awaitingQuiz ? (
-              <div className="flex justify-end">
-                <Dialog open={quizOpen} onOpenChange={setQuizOpen}>
-                  <DialogTrigger asChild>
-                    <Button type="button">Take quiz</Button>
-                  </DialogTrigger>
+            <Dialog open={quizOpen} onOpenChange={setQuizOpen}>
+              <DialogContent className="max-w-2xl overflow-hidden p-0">
+                <DialogHeader>
+                  <DialogTitle>Checkpoint quiz</DialogTitle>
+                  <DialogDescription>
+                    Answer this before the lesson is marked complete.
+                  </DialogDescription>
+                </DialogHeader>
 
-                  <DialogContent className="max-w-2xl overflow-hidden p-0">
-                    <DialogHeader>
-                      <DialogTitle>Checkpoint quiz</DialogTitle>
-                      <DialogDescription>
-                        Answer this before the lesson is marked complete.
-                      </DialogDescription>
-                    </DialogHeader>
+                <div className="space-y-5 px-6 py-5">
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
+                      Question
+                    </p>
+                    <p className="text-base font-medium text-foreground">
+                      {lessonQuiz.question}
+                    </p>
+                  </div>
 
-                    <div className="space-y-5 px-6 py-5">
-                      <div className="space-y-2">
-                        <p className="text-sm font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                          Question
-                        </p>
-                        <p className="text-base font-medium text-foreground">
-                          {lessonQuiz.question}
-                        </p>
-                      </div>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {lessonQuiz.options.map((option, index) => {
+                      const isSelected = selectedAnswer === index
+                      const optionLabel = String.fromCharCode(65 + index)
 
-                      <div className="grid gap-3 md:grid-cols-2">
-                        {lessonQuiz.options.map((option, index) => {
-                          const isSelected = selectedAnswer === index
-                          const optionLabel = String.fromCharCode(65 + index)
-
-                          return (
-                            <button
-                              key={`${lesson.id}-quiz-option-${index}`}
-                              type="button"
-                              onClick={() => setSelectedAnswer(index)}
-                              className={cn(
-                                "rounded-2xl border px-4 py-4 text-left transition-colors",
-                                isSelected
-                                  ? "border-primary bg-primary/5 ring-1 ring-primary/20"
-                                  : "border-border/70 bg-muted/20 hover:bg-muted/35"
-                              )}
-                            >
-                              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                                Option {optionLabel}
-                              </p>
-                              <p className="mt-2 text-sm leading-6 text-foreground">
-                                {option}
-                              </p>
-                            </button>
-                          )
-                        })}
-                      </div>
-
-                      {quizFeedback ? (
-                        <div
+                      return (
+                        <button
+                          key={`${lesson.id}-quiz-option-${index}`}
+                          type="button"
+                          onClick={() => setSelectedAnswer(index)}
                           className={cn(
-                            "rounded-2xl border px-4 py-3 text-sm leading-6",
-                            quizFeedback.tone === "success"
-                              ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                              : "border-rose-200 bg-rose-50 text-rose-800"
+                            "rounded-2xl border px-4 py-4 text-left transition-colors",
+                            isSelected
+                              ? "border-primary bg-primary/5 ring-1 ring-primary/20"
+                              : "border-border/70 bg-muted/20 hover:bg-muted/35"
                           )}
                         >
-                          {quizFeedback.text}
-                        </div>
-                      ) : null}
-                    </div>
+                          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            Option {optionLabel}
+                          </p>
+                          <p className="mt-2 text-sm leading-6 text-foreground">
+                            {option}
+                          </p>
+                        </button>
+                      )
+                    })}
+                  </div>
 
-                    <DialogFooter className="border-t border-border pt-4">
-                      <DialogClose asChild>
-                        <Button type="button" variant="outline">
-                          Close
-                        </Button>
-                      </DialogClose>
-                      <Button
-                        type="button"
-                        onClick={handleQuizSubmit}
-                        disabled={selectedAnswer === null}
-                      >
-                        Check answer
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            ) : null}
+                  {quizFeedback ? (
+                    <div
+                      className={cn(
+                        "rounded-2xl border px-4 py-3 text-sm leading-6",
+                        quizFeedback.tone === "success"
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          : "border-rose-200 bg-rose-50 text-rose-800"
+                      )}
+                    >
+                      {quizFeedback.text}
+                    </div>
+                  ) : null}
+                </div>
+
+                <DialogFooter className="border-t border-border pt-4">
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Close
+                    </Button>
+                  </DialogClose>
+                  <Button
+                    type="button"
+                    onClick={handleQuizSubmit}
+                    disabled={selectedAnswer === null}
+                  >
+                    Check answer
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
 
             <div className="grid items-start gap-6 lg:grid-cols-[1.1fr_0.9fr]">
               <section className="flex h-[22rem] flex-col overflow-hidden rounded-3xl border border-border/70 bg-muted/40 p-0 shadow-sm">
@@ -824,6 +832,8 @@ export default function DisplayLessonStep({
                         placeholder={
                           isComplete
                             ? 'type "again" and press enter'
+                            : awaitingQuiz
+                              ? 'type "quiz" and press enter'
                             : "type a git command"
                         }
                         className="h-auto min-w-0 flex-1 border-none bg-transparent pl-1 pr-0 py-0 font-mono text-[13px] text-slate-100 shadow-none ring-0 placeholder:text-slate-600 focus-visible:border-none focus-visible:ring-0"
