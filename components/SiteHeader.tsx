@@ -114,7 +114,10 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
           </Link>
         </div>
 
-        <nav className="hidden w-full max-w-md grid-cols-3 gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm md:grid">
+        <nav
+          className="hidden w-full max-w-md gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm md:grid"
+          style={{ gridTemplateColumns: `repeat(${navigation.length}, minmax(0, 1fr))` }}
+        >
           {navigation.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`)
