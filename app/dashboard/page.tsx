@@ -128,10 +128,10 @@ export default async function DashboardPage() {
   const lineChartPaddingRight = 20
   const lineChartPaddingBottom = 34
   const lineChartPaddingLeft = 46
-  const yAxisSteps = 4
-  const yAxisMax = Math.max(maxDailyActivity, yAxisSteps)
+  const yAxisMax = Math.max(maxDailyActivity, 2)
+  const yAxisSteps = yAxisMax
   const yAxisTicks = Array.from({ length: yAxisSteps + 1 }, (_, index) => {
-    const value = Math.round((yAxisMax * (yAxisSteps - index)) / yAxisSteps)
+    const value = yAxisMax - index
     const y =
       lineChartPaddingTop +
       (index * (lineChartHeight - lineChartPaddingTop - lineChartPaddingBottom)) /
@@ -270,14 +270,14 @@ export default async function DashboardPage() {
               </div>
 
               {dbUser ? (
-                <div className="flex flex-wrap gap-3">
-                  <Button asChild>
+                <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <Button asChild className="w-full text-xs sm:w-auto sm:text-base">
                     <Link href={primaryLessonHref}>{primaryLessonLabel}</Link>
                   </Button>
-                  <Button asChild variant="outline">
+                  <Button asChild variant="outline" className="w-full text-xs sm:w-auto sm:text-base">
                     <Link href="/learning">Browse lessons</Link>
                   </Button>
-                  <Button asChild variant="outline">
+                  <Button asChild variant="outline" className="w-full text-xs sm:w-auto sm:text-base">
                     <Link href="/achievements">View achievements</Link>
                   </Button>
                 </div>
@@ -287,7 +287,7 @@ export default async function DashboardPage() {
             {dbUser ? (
               <>
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
+                  <div className="hidden rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm lg:block">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-sm font-medium text-foreground">
@@ -305,7 +305,8 @@ export default async function DashboardPage() {
                     <div className="mt-6 rounded-[1.5rem] border border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] px-4 pt-4 pb-8">
                       <svg
                         viewBox={`0 0 ${lineChartWidth} ${lineChartHeight}`}
-                        className="h-44 w-full"
+                        className="h-56 w-full sm:h-44"
+                        preserveAspectRatio="none"
                         role="img"
                         aria-label="Daily activity line graph"
                       >

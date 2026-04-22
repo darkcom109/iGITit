@@ -66,8 +66,8 @@ export default async function AchievementsPage() {
               </CardHeader>
             </Card>
 
-            <div className="grid gap-4 grid-cols-3">
-              <Card className="rounded-[1.75rem] border-border/70 bg-card/90 shadow-sm cols-span-1">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Card className="rounded-[1.75rem] border-border/70 bg-card/90 shadow-sm">
                 <CardContent className="flex items-center gap-4 p-5">
                   <div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
                     <Award className="size-5" />
@@ -79,7 +79,7 @@ export default async function AchievementsPage() {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-[1.75rem] border-border/70 bg-card/90 shadow-sm cols-span-1">
+              <Card className="rounded-[1.75rem] border-border/70 bg-card/90 shadow-sm">
                 <CardContent className="flex items-center gap-4 p-5">
                   <div className="flex size-11 items-center justify-center rounded-2xl bg-sky-100 text-sky-700">
                     <Target className="size-5" />
@@ -91,7 +91,7 @@ export default async function AchievementsPage() {
                 </CardContent>
               </Card>
 
-              <Card className="rounded-[1.75rem] border-border/70 bg-card/90 shadow-sm cols-span-1">
+              <Card className="rounded-[1.75rem] border-border/70 bg-card/90 shadow-sm sm:col-span-2 lg:col-span-1">
                 <CardContent className="flex items-center gap-4 p-5">
                   <div className="flex size-11 items-center justify-center rounded-2xl bg-violet-100 text-violet-700">
                     <Sparkles className="size-5" />

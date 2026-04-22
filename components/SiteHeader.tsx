@@ -8,6 +8,7 @@ import { Award, BookOpen, LayoutDashboard, Menu, Terminal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -68,30 +69,35 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
                     pathname === item.href || pathname.startsWith(`${item.href}/`)
 
                   return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
-                        isActive
-                          ? "bg-primary text-primary-foreground"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                      )}
-                    >
-                      <Icon className="size-4" />
-                      {item.label}
-                    </Link>
+                    <SheetClose key={item.href} asChild>
+                      <Link
+                        href={item.href}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
+                          isActive
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        )}
+                      >
+                        <Icon className="size-4" />
+                        {item.label}
+                      </Link>
+                    </SheetClose>
                   )
                 })}
 
                 {!isAuthenticated && (
                   <div className="mt-4 flex flex-col gap-2">
-                    <Button asChild>
-                      <Link href="/signup">Create account</Link>
-                    </Button>
-                    <Button asChild variant="outline">
-                      <Link href="/login">Log in</Link>
-                    </Button>
+                    <SheetClose asChild>
+                      <Button asChild>
+                        <Link href="/signup">Create account</Link>
+                      </Button>
+                    </SheetClose>
+                    <SheetClose asChild>
+                      <Button asChild variant="outline">
+                        <Link href="/login">Log in</Link>
+                      </Button>
+                    </SheetClose>
                   </div>
                 )}
               </nav>
