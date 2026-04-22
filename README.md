@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# iGITit
+
+iGITit is a Git learning app built with Next.js. It combines Clerk-authenticated learning flows, a Neon Postgres database accessed through Drizzle ORM, and an in-browser Git sandbox powered by `isomorphic-git`.
+
+## Stack
+
+- Next.js 16 App Router
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Clerk for authentication and protected routes
+- Neon Postgres with Drizzle ORM
+- shadcn/ui and Radix-based UI primitives
+- `isomorphic-git` with `@isomorphic-git/lightning-fs` for browser sandbox lessons
+
+## Features
+
+- Clerk sign up and sign in flows at `/signup` and `/login`
+- Protected app routes for dashboard, lessons, learning, and achievements
+- Lesson catalog with per-user progress tracking
+- Dashboard with activity and remaining-work visualizations
+- Browser-based Git sandbox for hands-on lesson execution
+
+## Project Structure
+
+```txt
+app/
+  (auth)/                Clerk auth routes
+  achievements/          Achievements page
+  dashboard/             Dashboard UI
+  engine/                Browser Git sandbox engine
+  learning/              Lesson catalog
+  lesson/[id]/           Individual lesson experience
+components/              Shared UI and feature components
+db/                      Drizzle schema and database access
+drizzle/                 Generated SQL/migration artifacts
+```
+
+## Environment
+
+At minimum, configure:
+
+- `DATABASE_URL`
+- Clerk environment variables for your app
+
+`DATABASE_URL` is required by [db/index.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/db/index.ts:1). Clerk is required by the app layout and route middleware in [app/layout.tsx](/c:/Users/garci/Downloads/advanced-projects/i-git-it/app/layout.tsx:1) and [proxy.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/proxy.ts:1).
 
 ## Getting Started
 
-First, run the development server:
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Add your environment variables.
+
+3. Run the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+4. Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Drizzle is configured against PostgreSQL in [drizzle.config.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/drizzle.config.ts:1).
 
-## Learn More
+Available commands:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run db:generate
+npm run db:migrate
+npm run db:studio
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Current schema lives in [db/schema.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/db/schema.ts:1) and includes:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `users`
+- `lesson_progress`
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+npm run db:generate
+npm run db:migrate
+npm run db:studio
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notes
+
+- This repo is not a default `create-next-app` setup anymore; the README now reflects the actual stack in use.
+- The Git practice engine lives under [app/engine/sandbox-engine.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/app/engine/sandbox-engine.ts:1).
