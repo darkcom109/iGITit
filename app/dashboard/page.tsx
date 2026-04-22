@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
-import { Activity, BookOpen, ChartColumn, Sparkles, Target } from "lucide-react"
+import { Activity, ChartColumn } from "lucide-react"
 
 import {
   formatLessonDifficulty,
@@ -22,23 +22,7 @@ import { db } from "@/db"
 import { getOrCreateUser } from "@/db/get-or-create-user"
 import { lessonProgress } from "@/db/schema"
 
-const lessonStageDefinitions = [
-  { label: "Intro", start: 1, end: 5 },
-  { label: "Workflows", start: 6, end: 10 },
-  { label: "Remotes", start: 11, end: 14 },
-  { label: "Branches", start: 15, end: 18 },
-  { label: "Recovery", start: 19, end: 20 },
-  { label: "Capstones", start: 21, end: 23 },
-]
-
-const pieSegmentColors = [
-  "#2563eb",
-  "#7c3aed",
-  "#ea580c",
-  "#0f766e",
-  "#ca8a04",
-  "#db2777",
-]
+const pieSegmentColors = ["#2563eb", "#ea580c"]
 
 export default async function DashboardPage() {
   let dbUser: Awaited<ReturnType<typeof getOrCreateUser>> | null = null
@@ -64,7 +48,6 @@ export default async function DashboardPage() {
   const activeCount = progressRows.filter(
     (progress) => progress.status === "in_progress"
   ).length
-  const trackedCount = progressRows.length
 
   const activeProgress =
     progressRows.find((progress) => progress.status !== "completed") ?? null
@@ -91,22 +74,24 @@ export default async function DashboardPage() {
         ? nextLesson.title
         : `Next Lesson: ${nextLesson.title}`
       : "Review lessons"
-  const lessonsLeftByStage = lessonStageDefinitions.map((stage) => {
-    const stageLessons = lessons.filter((lesson) => {
-      const lessonId = Number(lesson.id)
-      return lessonId >= stage.start && lessonId <= stage.end
-    })
-    const completedInStage = stageLessons.filter((lesson) =>
-      completedLessonIds.has(lesson.id)
-    ).length
-    const lessonsLeft = stageLessons.length - completedInStage
-
-    return {
-      ...stage,
-      lessonsLeft,
-      total: stageLessons.length,
-    }
-  })
+  const regularLessonsLeft = lessons.filter(
+    (lesson) => !lesson.isCapstone && !completedLessonIds.has(lesson.id)
+  ).length
+  const capstonesLeft = lessons.filter(
+    (lesson) => lesson.isCapstone && !completedLessonIds.has(lesson.id)
+  ).length
+  const lessonsLeftByType = [
+    {
+      label: "Lessons",
+      lessonsLeft: regularLessonsLeft,
+      total: lessons.filter((lesson) => !lesson.isCapstone).length,
+    },
+    {
+      label: "Capstone",
+      lessonsLeft: capstonesLeft,
+      total: lessons.filter((lesson) => lesson.isCapstone).length,
+    },
+  ]
   const dailyActivity = Array.from({ length: 7 }, (_, index) => {
     const currentDay = new Date()
     currentDay.setHours(0, 0, 0, 0)
@@ -137,7 +122,7 @@ export default async function DashboardPage() {
     ...dailyActivity.map((day) => day.activityCount),
     1
   )
-  const lineChartHeight = 220
+  const lineChartHeight = 180
   const lineChartWidth = 520
   const lineChartPaddingTop = 20
   const lineChartPaddingRight = 20
@@ -178,12 +163,12 @@ export default async function DashboardPage() {
       `${index === 0 ? "M" : "L"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`
     )
     .join(" ")
-  const totalLessonsLeft = lessonsLeftByStage.reduce(
+  const totalLessonsLeft = lessonsLeftByType.reduce(
     (sum, stage) => sum + stage.lessonsLeft,
     0
   )
   let pieCursor = -90
-  const pieSegments = lessonsLeftByStage
+  const pieSegments = lessonsLeftByType
     .filter((stage) => stage.lessonsLeft > 0)
     .map((stage, index) => {
       const sweep = totalLessonsLeft > 0 ? (stage.lessonsLeft / totalLessonsLeft) * 360 : 0
@@ -255,23 +240,6 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-10">
       <section>
-        <div className="space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">
-            Hello {dbUser?.username ?? "there"},
-          </p>
-          <div className="space-y-1">
-            <h1 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              Learning dashboard
-            </h1>
-            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-              Track your Git lessons, see where progress is building, and jump
-              straight back into the next workflow.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section>
         <Card className="rounded-[2rem] border-border/70 bg-card/95 py-0 shadow-[0_22px_55px_-38px_rgba(15,23,42,0.18)] ring-1 ring-primary/8">
           <CardContent className="space-y-6 p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -318,50 +286,6 @@ export default async function DashboardPage() {
 
             {dbUser ? (
               <>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,rgba(236,253,245,0.72),rgba(255,255,255,1))] p-4">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                        <BookOpen className="size-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Tracked</p>
-                        <p className="text-2xl font-semibold text-foreground">
-                          {trackedCount}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,rgba(239,246,255,0.9),rgba(255,255,255,1))] p-4">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">
-                        <Sparkles className="size-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Active</p>
-                        <p className="text-2xl font-semibold text-foreground">
-                          {activeCount}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,rgba(245,243,255,0.9),rgba(255,255,255,1))] p-4">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex size-11 items-center justify-center rounded-full bg-violet-100 text-violet-700">
-                        <Target className="size-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Completed</p>
-                        <p className="text-2xl font-semibold text-foreground">
-                          {completedCount}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
                 <div className="grid gap-4 lg:grid-cols-2">
                   <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-4">
@@ -378,10 +302,10 @@ export default async function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="mt-8 overflow-hidden rounded-[1.5rem] border border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4">
+                    <div className="mt-6 overflow-hidden rounded-[1.5rem] border border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4">
                       <svg
                         viewBox={`0 0 ${lineChartWidth} ${lineChartHeight}`}
-                        className="h-56 w-full"
+                        className="h-44 w-full"
                         role="img"
                         aria-label="Daily activity line graph"
                       >
@@ -477,11 +401,11 @@ export default async function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="mt-8 grid gap-6 md:grid-cols-[16rem_1fr] md:items-center">
-                      <div className="mx-auto flex w-full max-w-[16rem] flex-col items-center gap-4">
+                    <div className="mt-6 grid gap-5 md:grid-cols-[13rem_1fr] md:items-center">
+                      <div className="mx-auto flex w-full max-w-[13rem] flex-col items-center gap-4">
                         <svg
                           viewBox="0 0 220 220"
-                          className="h-56 w-56"
+                          className="h-44 w-44"
                           role="img"
                           aria-label="Lessons left pie chart"
                         >
@@ -544,7 +468,7 @@ export default async function DashboardPage() {
                       </div>
 
                       <div className="space-y-3">
-                        {lessonsLeftByStage.map((stage, index) => (
+                        {lessonsLeftByType.map((stage, index) => (
                           <div
                             key={stage.label}
                             className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white/80 px-4 py-3"
