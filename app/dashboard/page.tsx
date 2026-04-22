@@ -302,7 +302,7 @@ export default async function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="mt-6 overflow-hidden rounded-[1.5rem] border border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4">
+                    <div className="mt-6 rounded-[1.5rem] border border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] px-4 pt-4 pb-8">
                       <svg
                         viewBox={`0 0 ${lineChartWidth} ${lineChartHeight}`}
                         className="h-44 w-full"
@@ -366,19 +366,11 @@ export default async function DashboardPage() {
                             />
                             <text
                               x={point.x}
-                              y={lineChartHeight - 6}
+                              y={lineChartHeight - 12}
                               textAnchor="middle"
                               className="fill-slate-500 text-[11px] font-semibold uppercase tracking-[0.14em]"
                             >
                               {point.label}
-                            </text>
-                            <text
-                              x={point.x}
-                              y={point.y - 14}
-                              textAnchor="middle"
-                              className="fill-slate-900 text-[12px] font-semibold"
-                            >
-                              {point.activityCount}
                             </text>
                           </g>
                         ))}
