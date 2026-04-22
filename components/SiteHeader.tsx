@@ -102,7 +102,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
             href="/"
             className="flex items-center gap-3 rounded-2xl px-3 py-2 transition hover:bg-muted/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <span className="inline-flex size-10 items-center justify-center rounded-3xl border border-border/70 bg-card text-primary shadow-sm">
+            <span className="inline-flex size-10 items-center justify-center rounded-3xl border border-black/10 bg-black text-white shadow-sm">
               <Terminal className="size-4" />
             </span>
             <div className="flex flex-col leading-none">
@@ -114,7 +114,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
           </Link>
         </div>
 
-        <nav className="hidden items-center gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm md:flex">
+        <nav className="hidden w-full max-w-md grid-cols-3 gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm md:grid">
           {navigation.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`)
@@ -124,7 +124,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  "rounded-full px-4 py-2 text-center text-sm font-medium transition-colors",
                   isActive
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"

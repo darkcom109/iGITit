@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
-import { BookOpen, ChartColumn, Sparkles, Target } from "lucide-react"
+import { BookOpen, ChartColumn, Search, Sparkles, Target } from "lucide-react"
 
 import {
   formatLessonDifficulty,
@@ -10,6 +10,7 @@ import {
 } from "@/app/lib/lesson"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import {
   Card,
@@ -128,8 +129,40 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-10">
+      <section className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+        <div className="space-y-2">
+          <p className="text-sm font-medium text-muted-foreground">
+            Hello {dbUser?.username ?? "there"},
+          </p>
+          <div className="space-y-1">
+            <h1 className="text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+              Learning dashboard
+            </h1>
+            <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
+              Track your Git lessons, see where progress is building, and jump
+              straight back into the next workflow.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex w-full flex-col gap-3 sm:flex-row xl:w-auto">
+          <div className="relative w-full xl:w-72">
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              readOnly
+              aria-label="Search lessons"
+              placeholder="Search lessons"
+              className="h-11 rounded-full border-border/70 bg-card pl-10 pr-4 shadow-sm"
+            />
+          </div>
+          <Button asChild variant="outline" className="h-11 rounded-full px-5">
+            <Link href="/learning">Open catalog</Link>
+          </Button>
+        </div>
+      </section>
+
       <section>
-        <Card className="rounded-[2rem] border-border/70 bg-card/95 py-0 shadow-sm ring-1 ring-primary/10">
+        <Card className="rounded-[2rem] border-border/70 bg-card/95 py-0 shadow-[0_22px_55px_-38px_rgba(15,23,42,0.18)] ring-1 ring-primary/8">
           <CardContent className="space-y-6 p-6">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div className="space-y-3">
@@ -176,7 +209,7 @@ export default async function DashboardPage() {
             {dbUser ? (
               <>
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-[1.5rem] border border-border/70 bg-muted/25 p-4">
+                  <div className="rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,rgba(236,253,245,0.72),rgba(255,255,255,1))] p-4">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                         <BookOpen className="size-5" />
@@ -190,7 +223,7 @@ export default async function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-[1.5rem] border border-border/70 bg-muted/25 p-4">
+                  <div className="rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,rgba(239,246,255,0.9),rgba(255,255,255,1))] p-4">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex size-11 items-center justify-center rounded-full bg-sky-100 text-sky-700">
                         <Sparkles className="size-5" />
@@ -204,7 +237,7 @@ export default async function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-[1.5rem] border border-border/70 bg-muted/25 p-4">
+                  <div className="rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,rgba(245,243,255,0.9),rgba(255,255,255,1))] p-4">
                     <div className="flex items-center gap-3">
                       <span className="inline-flex size-11 items-center justify-center rounded-full bg-violet-100 text-violet-700">
                         <Target className="size-5" />
@@ -220,7 +253,7 @@ export default async function DashboardPage() {
                 </div>
 
                 <div className="grid gap-4 xl:grid-cols-[1.35fr_0.95fr]">
-                  <div className="rounded-[1.75rem] border border-border/70 bg-muted/20 p-5">
+                  <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-sm font-medium text-foreground">
@@ -241,7 +274,7 @@ export default async function DashboardPage() {
                           key={stage.label}
                           className="flex min-w-0 flex-1 flex-col items-center gap-3"
                         >
-                          <div className="flex h-44 w-full items-end rounded-[1.25rem] bg-background p-2">
+                          <div className="flex h-44 w-full items-end rounded-[1.25rem] bg-slate-50 p-2">
                             <div
                               className={`w-full rounded-[0.9rem] transition-all ${
                                 stage.isFocus
@@ -267,7 +300,7 @@ export default async function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-[1.75rem] border border-border/70 bg-muted/20 p-5">
+                  <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
                     <p className="text-sm font-medium text-foreground">
                       Current workflow
                     </p>
@@ -337,119 +370,116 @@ export default async function DashboardPage() {
 
       {dbUser ? (
         <section className="space-y-6">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h2 className="text-3xl font-semibold tracking-tight">
-                Your lesson progress
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Continue the next workflow or revisit lessons you have already
-                mastered.
-              </p>
-            </div>
-            <div className="rounded-full border border-border/70 bg-muted/30 px-4 py-2 text-sm text-muted-foreground">
-              {completedCount} completed / {activeCount} active
-            </div>
-          </div>
-
-          {progressRows.length === 0 ? (
-            <Card className="rounded-[1.75rem] border-dashed border-border/70 bg-card/80 p-6 shadow-sm">
-              <CardContent className="flex flex-col items-start gap-6 p-0">
-                <div className="space-y-3">
-                  <p className="text-xl font-semibold">No lesson progress yet</p>
-                  <p className="text-sm text-muted-foreground">
-                    Start lesson 1 or browse the lesson catalog to begin learning
-                    Git with hands-on workflows.
-                  </p>
+          <Card className="rounded-[2rem] border-border/70 bg-card/95 py-0 shadow-[0_22px_55px_-38px_rgba(15,23,42,0.16)]">
+            <CardHeader className="flex flex-col gap-4 p-6 md:flex-row md:items-end md:justify-between">
+              <div className="space-y-2">
+                <Badge
+                  variant="secondary"
+                  className="rounded-full px-3 py-1 text-[11px] uppercase tracking-[0.18em]"
+                >
+                  Pipeline
+                </Badge>
+                <div>
+                  <CardTitle className="text-3xl font-semibold tracking-tight">
+                    Lesson progress
+                  </CardTitle>
+                  <CardDescription className="mt-2 text-sm">
+                    Resume active workflows, review completed lessons, and move
+                    through the track without losing your place.
+                  </CardDescription>
                 </div>
-                <div className="flex flex-wrap gap-3">
-                  <Button asChild>
-                    <Link href="/lesson/1">Start lesson 1</Link>
-                  </Button>
-                  <Button asChild variant="outline">
-                    <Link href="/learning">Browse lessons</Link>
-                  </Button>
+              </div>
+
+              <div className="rounded-full border border-border/70 bg-muted/25 px-4 py-2 text-sm text-muted-foreground">
+                {completedCount} completed / {activeCount} active
+              </div>
+            </CardHeader>
+
+            <CardContent className="p-6 pt-0">
+              {progressRows.length === 0 ? (
+                <div className="rounded-[1.75rem] border border-dashed border-border/70 bg-muted/15 p-6">
+                  <div className="space-y-3">
+                    <p className="text-xl font-semibold">No lesson progress yet</p>
+                    <p className="text-sm text-muted-foreground">
+                      Start lesson 1 or browse the lesson catalog to begin learning
+                      Git with hands-on workflows.
+                    </p>
+                  </div>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Button asChild>
+                      <Link href="/lesson/1">Start lesson 1</Link>
+                    </Button>
+                    <Button asChild variant="outline">
+                      <Link href="/learning">Browse lessons</Link>
+                    </Button>
+                  </div>
                 </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-2">
-              {progressRows.map((progress) => {
-                const lesson = getLessonById(String(progress.lessonId))
-                const lessonTitle = lesson?.title ?? `Lesson ${progress.lessonId}`
-                const difficulty = getLessonDifficulty(String(progress.lessonId))
-                const totalSteps = lesson?.steps.length ?? 0
-                const completedSteps =
-                  progress.status === "completed"
-                    ? totalSteps
-                    : progress.currentStep
-                const progressPercent =
-                  totalSteps > 0
-                    ? Math.round((completedSteps / totalSteps) * 100)
-                    : 0
+              ) : (
+                <div className="overflow-hidden rounded-[1.5rem] border border-border/70">
+                  <div className="hidden grid-cols-[minmax(0,1.9fr)_minmax(0,11rem)] gap-4 border-b border-border/70 bg-muted/20 px-5 py-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground lg:grid">
+                    <span>Lesson</span>
+                    <span>Progress</span>
+                  </div>
 
-                return (
-                  <Card
-                    key={progress.id}
-                    className="h-full rounded-[1.75rem] border border-border/70 bg-card/95 shadow-sm ring-1 ring-primary/10"
-                  >
-                    <CardHeader className="space-y-4">
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="min-w-0 space-y-2">
-                          <CardTitle className="min-h-[3rem] text-lg leading-tight">
-                            {lessonTitle}
-                          </CardTitle>
-                          <CardDescription className="text-sm">
-                            {lesson?.summary}
-                          </CardDescription>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant="secondary"
-                            className={getDifficultyBadgeClass(difficulty)}
-                          >
-                            {formatLessonDifficulty(difficulty)}
-                          </Badge>
-                        </div>
-                      </div>
-                    </CardHeader>
+                  <div className="divide-y divide-border/70">
+                    {progressRows.map((progress) => {
+                      const lesson = getLessonById(String(progress.lessonId))
+                      const lessonTitle =
+                        lesson?.title ?? `Lesson ${progress.lessonId}`
+                      const difficulty = getLessonDifficulty(String(progress.lessonId))
+                      const totalSteps = lesson?.steps.length ?? 0
+                      const completedSteps =
+                        progress.status === "completed"
+                          ? totalSteps
+                          : progress.currentStep
+                      const progressPercent =
+                        totalSteps > 0
+                          ? Math.round((completedSteps / totalSteps) * 100)
+                          : 0
 
-                    <CardContent className="flex flex-1 flex-col justify-between space-y-4">
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>Progress</span>
-                          <span className="font-medium text-foreground">
-                            {completedSteps}/{totalSteps}
-                          </span>
-                        </div>
-                        <Progress value={progressPercent} className="h-2.5 rounded-full" />
-                      </div>
+                      return (
+                        <Link
+                          key={progress.id}
+                          href={`/lesson/${progress.lessonId}`}
+                          className="grid gap-4 px-5 py-5 transition-colors duration-200 hover:bg-slate-50 focus-visible:bg-slate-50 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,11rem)] lg:items-start"
+                        >
+                          <div className="min-w-0 space-y-2">
+                            <div className="flex flex-wrap items-center gap-3">
+                              <p className="text-lg font-semibold text-foreground">
+                                {lessonTitle}
+                              </p>
+                              <Badge
+                                variant="secondary"
+                                className={getDifficultyBadgeClass(difficulty)}
+                              >
+                                {formatLessonDifficulty(difficulty)}
+                              </Badge>
+                            </div>
+                            <p className="text-sm leading-6 text-muted-foreground">
+                              {lesson?.summary}
+                            </p>
+                          </div>
 
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-sm font-medium text-foreground">
-                            {progress.status === "completed"
-                              ? "Workflow complete"
-                              : lesson?.isCapstone
-                                ? "Capstone challenge in progress"
-                                : `Next: ${lesson?.steps[progress.currentStep] ?? "Resume lesson"}`}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {progressPercent}% finished
-                          </p>
-                        </div>
-                        <Button asChild variant="outline" className="w-full sm:w-auto">
-                          <Link href={`/lesson/${progress.lessonId}`}>
-                            {progress.status === "completed" ? "Review" : "Continue"}
-                          </Link>
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
-          )}
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between text-xs text-muted-foreground">
+                              <span>
+                                {completedSteps}/{totalSteps}
+                              </span>
+                              <span>{progressPercent}%</span>
+                            </div>
+                            <Progress
+                              value={progressPercent}
+                              className="h-2.5 rounded-full"
+                            />
+                          </div>
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </section>
       ) : null}
     </div>
