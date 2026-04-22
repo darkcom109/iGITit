@@ -38,10 +38,15 @@ drizzle/                 Generated SQL/migration artifacts
 
 ## Environment
 
-At minimum, configure:
+This project uses Neon Postgres and Clerk.
+
+Configure these environment variables:
 
 - `DATABASE_URL`
-- Clerk environment variables for your app
+- `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL`
+- `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`
+- `CLERK_SECRET_KEY`
+- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
 
 `DATABASE_URL` is required by [db/index.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/db/index.ts:1). Clerk is required by the app layout and route middleware in [app/layout.tsx](/c:/Users/garci/Downloads/advanced-projects/i-git-it/app/layout.tsx:1) and [proxy.ts](/c:/Users/garci/Downloads/advanced-projects/i-git-it/proxy.ts:1).
 
