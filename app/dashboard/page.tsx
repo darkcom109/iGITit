@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { asc, eq } from "drizzle-orm"
-import { BookOpen, ChartColumn, Search, Sparkles, Target } from "lucide-react"
+import { Activity, BookOpen, ChartColumn, Sparkles, Target } from "lucide-react"
 
 import {
   formatLessonDifficulty,
@@ -10,7 +10,6 @@ import {
 } from "@/app/lib/lesson"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import {
   Card,
@@ -30,6 +29,15 @@ const lessonStageDefinitions = [
   { label: "Branches", start: 15, end: 18 },
   { label: "Recovery", start: 19, end: 20 },
   { label: "Capstones", start: 21, end: 23 },
+]
+
+const pieSegmentColors = [
+  "#2563eb",
+  "#7c3aed",
+  "#ea580c",
+  "#0f766e",
+  "#ca8a04",
+  "#db2777",
 ]
 
 export default async function DashboardPage() {
@@ -61,8 +69,6 @@ export default async function DashboardPage() {
   const activeProgress =
     progressRows.find((progress) => progress.status !== "completed") ?? null
   const totalLessons = lessons.length
-  const completionPercent =
-    totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0
   const activeLesson = activeProgress
     ? getLessonById(String(activeProgress.lessonId))
     : null
@@ -85,12 +91,7 @@ export default async function DashboardPage() {
         ? nextLesson.title
         : `Next Lesson: ${nextLesson.title}`
       : "Review lessons"
-  const focusLessonId = activeProgress
-    ? Number(activeProgress.lessonId)
-    : nextLesson
-      ? Number(nextLesson.id)
-      : null
-  const stageBars = lessonStageDefinitions.map((stage) => {
+  const lessonsLeftByStage = lessonStageDefinitions.map((stage) => {
     const stageLessons = lessons.filter((lesson) => {
       const lessonId = Number(lesson.id)
       return lessonId >= stage.start && lessonId <= stage.end
@@ -98,22 +99,146 @@ export default async function DashboardPage() {
     const completedInStage = stageLessons.filter((lesson) =>
       completedLessonIds.has(lesson.id)
     ).length
-    const percent =
-      stageLessons.length > 0
-        ? Math.round((completedInStage / stageLessons.length) * 100)
-        : 0
+    const lessonsLeft = stageLessons.length - completedInStage
 
     return {
       ...stage,
-      percent,
-      completedInStage,
+      lessonsLeft,
       total: stageLessons.length,
-      isFocus:
-        focusLessonId !== null &&
-        focusLessonId >= stage.start &&
-        focusLessonId <= stage.end,
     }
   })
+  const dailyActivity = Array.from({ length: 7 }, (_, index) => {
+    const currentDay = new Date()
+    currentDay.setHours(0, 0, 0, 0)
+    currentDay.setDate(currentDay.getDate() - (6 - index))
+
+    const dayKey = currentDay.toISOString().slice(0, 10)
+    const activityCount = progressRows.reduce((count, progress) => {
+      const activityDate = progress.completedAt ?? progress.updatedAt
+
+      if (!activityDate) {
+        return count
+      }
+
+      const normalizedActivityDate = new Date(activityDate)
+      normalizedActivityDate.setHours(0, 0, 0, 0)
+
+      return normalizedActivityDate.toISOString().slice(0, 10) === dayKey
+        ? count + 1
+        : count
+    }, 0)
+
+    return {
+      label: currentDay.toLocaleDateString("en-GB", { weekday: "short" }),
+      activityCount,
+    }
+  })
+  const maxDailyActivity = Math.max(
+    ...dailyActivity.map((day) => day.activityCount),
+    1
+  )
+  const lineChartHeight = 220
+  const lineChartWidth = 520
+  const lineChartPaddingTop = 20
+  const lineChartPaddingRight = 20
+  const lineChartPaddingBottom = 34
+  const lineChartPaddingLeft = 46
+  const yAxisSteps = 4
+  const yAxisMax = Math.max(maxDailyActivity, yAxisSteps)
+  const yAxisTicks = Array.from({ length: yAxisSteps + 1 }, (_, index) => {
+    const value = Math.round((yAxisMax * (yAxisSteps - index)) / yAxisSteps)
+    const y =
+      lineChartPaddingTop +
+      (index * (lineChartHeight - lineChartPaddingTop - lineChartPaddingBottom)) /
+        yAxisSteps
+
+    return { value, y }
+  })
+  const xAxisY = lineChartHeight - lineChartPaddingBottom
+  const yAxisX = lineChartPaddingLeft
+  const linePoints = dailyActivity.map((day, index) => {
+    const x =
+      lineChartPaddingLeft +
+      (index *
+        (lineChartWidth - lineChartPaddingLeft - lineChartPaddingRight)) /
+        Math.max(dailyActivity.length - 1, 1)
+    const y =
+      xAxisY -
+      (day.activityCount / yAxisMax) *
+        (lineChartHeight - lineChartPaddingTop - lineChartPaddingBottom)
+
+    return {
+      ...day,
+      x,
+      y,
+    }
+  })
+  const linePath = linePoints
+    .map((point, index) =>
+      `${index === 0 ? "M" : "L"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`
+    )
+    .join(" ")
+  const totalLessonsLeft = lessonsLeftByStage.reduce(
+    (sum, stage) => sum + stage.lessonsLeft,
+    0
+  )
+  let pieCursor = -90
+  const pieSegments = lessonsLeftByStage
+    .filter((stage) => stage.lessonsLeft > 0)
+    .map((stage, index) => {
+      const sweep = totalLessonsLeft > 0 ? (stage.lessonsLeft / totalLessonsLeft) * 360 : 0
+      const startAngle = pieCursor
+      const endAngle = pieCursor + sweep
+      pieCursor += sweep
+
+      return {
+        ...stage,
+        color: pieSegmentColors[index % pieSegmentColors.length],
+        startAngle,
+        endAngle,
+      }
+    })
+  const describeArc = (
+    centerX: number,
+    centerY: number,
+    radius: number,
+    startAngle: number,
+    endAngle: number
+  ) => {
+    const polarToCartesian = (angle: number) => {
+      const radians = (angle * Math.PI) / 180
+
+      return {
+        x: centerX + radius * Math.cos(radians),
+        y: centerY + radius * Math.sin(radians),
+      }
+    }
+
+    const start = polarToCartesian(startAngle)
+    const end = polarToCartesian(endAngle)
+    const angleDelta = endAngle - startAngle
+
+    if (angleDelta >= 359.999) {
+      const mid = polarToCartesian(startAngle + 180)
+
+      return [
+        `M ${centerX} ${centerY}`,
+        `L ${start.x.toFixed(2)} ${start.y.toFixed(2)}`,
+        `A ${radius} ${radius} 0 1 1 ${mid.x.toFixed(2)} ${mid.y.toFixed(2)}`,
+        `A ${radius} ${radius} 0 1 1 ${start.x.toFixed(2)} ${start.y.toFixed(2)}`,
+        "Z",
+      ].join(" ")
+    }
+
+    const largeArcFlag = angleDelta > 180 ? 1 : 0
+
+    return [
+      `M ${centerX} ${centerY}`,
+      `L ${start.x.toFixed(2)} ${start.y.toFixed(2)}`,
+      `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`,
+      "Z",
+    ].join(" ")
+  }
   const getDifficultyBadgeClass = (difficulty: ReturnType<typeof getLessonDifficulty>) => {
     switch (difficulty) {
       case "easy":
@@ -129,7 +254,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-10">
-      <section className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+      <section>
         <div className="space-y-2">
           <p className="text-sm font-medium text-muted-foreground">
             Hello {dbUser?.username ?? "there"},
@@ -143,21 +268,6 @@ export default async function DashboardPage() {
               straight back into the next workflow.
             </p>
           </div>
-        </div>
-
-        <div className="flex w-full flex-col gap-3 sm:flex-row xl:w-auto">
-          <div className="relative w-full xl:w-72">
-            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              readOnly
-              aria-label="Search lessons"
-              placeholder="Search lessons"
-              className="h-11 rounded-full border-border/70 bg-card pl-10 pr-4 shadow-sm"
-            />
-          </div>
-          <Button asChild variant="outline" className="h-11 rounded-full px-5">
-            <Link href="/learning">Open catalog</Link>
-          </Button>
         </div>
       </section>
 
@@ -252,15 +362,114 @@ export default async function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="grid gap-4 xl:grid-cols-[1.35fr_0.95fr]">
+                <div className="grid gap-4 lg:grid-cols-2">
                   <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="text-sm font-medium text-foreground">
-                          Learning graph
+                          Daily activity
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                          Progress by lesson stage across the full track.
+                          Lesson progress touched over the last seven days.
+                        </p>
+                      </div>
+                      <span className="inline-flex size-10 items-center justify-center rounded-full bg-background text-muted-foreground shadow-sm">
+                        <Activity className="size-5" />
+                      </span>
+                    </div>
+
+                    <div className="mt-8 overflow-hidden rounded-[1.5rem] border border-slate-100 bg-[linear-gradient(180deg,#f8fbff_0%,#ffffff_100%)] p-4">
+                      <svg
+                        viewBox={`0 0 ${lineChartWidth} ${lineChartHeight}`}
+                        className="h-56 w-full"
+                        role="img"
+                        aria-label="Daily activity line graph"
+                      >
+                        {yAxisTicks.map((tick) => (
+                          <g key={`${tick.value}-${tick.y}`}>
+                            <line
+                              x1={yAxisX}
+                              y1={tick.y}
+                              x2={lineChartWidth - lineChartPaddingRight}
+                              y2={tick.y}
+                              stroke="#e2e8f0"
+                              strokeDasharray="4 6"
+                              strokeWidth="1"
+                            />
+                            <text
+                              x={yAxisX - 10}
+                              y={tick.y + 4}
+                              textAnchor="end"
+                              className="fill-slate-500 text-[11px] font-medium"
+                            >
+                              {tick.value}
+                            </text>
+                          </g>
+                        ))}
+                        <line
+                          x1={yAxisX}
+                          y1={lineChartPaddingTop}
+                          x2={yAxisX}
+                          y2={xAxisY}
+                          stroke="#94a3b8"
+                          strokeWidth="1.5"
+                        />
+                        <line
+                          x1={yAxisX}
+                          y1={xAxisY}
+                          x2={lineChartWidth - lineChartPaddingRight}
+                          y2={xAxisY}
+                          stroke="#94a3b8"
+                          strokeWidth="1.5"
+                        />
+                        <path
+                          d={linePath}
+                          fill="none"
+                          stroke="#2563eb"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        {linePoints.map((point) => (
+                          <g key={point.label}>
+                            <circle
+                              cx={point.x}
+                              cy={point.y}
+                              r="6"
+                              fill="#ffffff"
+                              stroke="#2563eb"
+                              strokeWidth="3"
+                            />
+                            <text
+                              x={point.x}
+                              y={lineChartHeight - 6}
+                              textAnchor="middle"
+                              className="fill-slate-500 text-[11px] font-semibold uppercase tracking-[0.14em]"
+                            >
+                              {point.label}
+                            </text>
+                            <text
+                              x={point.x}
+                              y={point.y - 14}
+                              textAnchor="middle"
+                              className="fill-slate-900 text-[12px] font-semibold"
+                            >
+                              {point.activityCount}
+                            </text>
+                          </g>
+                        ))}
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          Lessons left
+                        </p>
+                        <p className="mt-1 text-sm text-muted-foreground">
+                          Remaining lessons by track segment.
                         </p>
                       </div>
                       <span className="inline-flex size-10 items-center justify-center rounded-full bg-background text-muted-foreground shadow-sm">
@@ -268,98 +477,102 @@ export default async function DashboardPage() {
                       </span>
                     </div>
 
-                    <div className="mt-8 flex h-60 items-end justify-between gap-3">
-                      {stageBars.map((stage) => (
-                        <div
-                          key={stage.label}
-                          className="flex min-w-0 flex-1 flex-col items-center gap-3"
+                    <div className="mt-8 grid gap-6 md:grid-cols-[16rem_1fr] md:items-center">
+                      <div className="mx-auto flex w-full max-w-[16rem] flex-col items-center gap-4">
+                        <svg
+                          viewBox="0 0 220 220"
+                          className="h-56 w-56"
+                          role="img"
+                          aria-label="Lessons left pie chart"
                         >
-                          <div className="flex h-44 w-full items-end rounded-[1.25rem] bg-slate-50 p-2">
-                            <div
-                              className={`w-full rounded-[0.9rem] transition-all ${
-                                stage.isFocus
-                                  ? "bg-[linear-gradient(180deg,#8b5cf6,#4f46e5)]"
-                                  : "bg-slate-200"
-                              }`}
-                              style={{
-                                height: `${Math.max(18, stage.percent)}%`,
-                              }}
-                            />
-                          </div>
+                          {totalLessonsLeft > 0 ? (
+                            <>
+                              {pieSegments.map((segment) => (
+                                <path
+                                  key={segment.label}
+                                  d={describeArc(
+                                    110,
+                                    110,
+                                    84,
+                                    segment.startAngle,
+                                    segment.endAngle
+                                  )}
+                                  fill={segment.color}
+                                />
+                              ))}
+                              <circle cx="110" cy="110" r="38" fill="white" />
+                              <text
+                                x="110"
+                                y="102"
+                                textAnchor="middle"
+                                className="fill-slate-500 text-[12px] font-medium uppercase tracking-[0.14em]"
+                              >
+                                Left
+                              </text>
+                              <text
+                                x="110"
+                                y="126"
+                                textAnchor="middle"
+                                className="fill-slate-900 text-[28px] font-semibold"
+                              >
+                                {totalLessonsLeft}
+                              </text>
+                            </>
+                          ) : (
+                            <>
+                              <circle cx="110" cy="110" r="84" fill="#e2e8f0" />
+                              <circle cx="110" cy="110" r="38" fill="white" />
+                              <text
+                                x="110"
+                                y="102"
+                                textAnchor="middle"
+                                className="fill-slate-500 text-[12px] font-medium uppercase tracking-[0.14em]"
+                              >
+                                Left
+                              </text>
+                              <text
+                                x="110"
+                                y="126"
+                                textAnchor="middle"
+                                className="fill-slate-900 text-[28px] font-semibold"
+                              >
+                                0
+                              </text>
+                            </>
+                          )}
+                        </svg>
+                      </div>
 
-                          <div className="space-y-1 text-center">
-                            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                              {stage.label}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {stage.completedInStage}/{stage.total}
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="rounded-[1.75rem] border border-border/70 bg-[linear-gradient(180deg,rgba(255,255,255,1),rgba(248,250,252,0.92))] p-5 shadow-sm">
-                    <p className="text-sm font-medium text-foreground">
-                      Current workflow
-                    </p>
-                    {activeLesson ? (
-                      <>
-                        <p className="mt-4 text-3xl font-medium text-foreground">
-                          {activeLesson.isCapstone
-                            ? "Capstone in progress"
-                            : `Step ${(activeProgress?.currentStep ?? 0) + 1} of ${activeLesson.steps.length}`}
-                        </p>
-                        {activeLesson.isCapstone ? (
-                          <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                            Work from the repo state and your Git knowledge. The next-step hint is intentionally hidden.
-                          </p>
-                        ) : (
-                          <>
-                            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                              {activeLesson.steps[activeProgress?.currentStep ?? 0]}
-                            </p>
-                            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                              Course progress
-                            </p>
-                            <div className="mt-3 space-y-3">
-                              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                                <span>
-                                  {completedCount} of {totalLessons} lessons completed
-                                </span>
-                                <span className="font-medium text-foreground">
-                                  {completionPercent}%
-                                </span>
-                              </div>
-                              <Progress
-                                value={completionPercent}
-                                className="h-2.5 rounded-full"
-                                animate
+                      <div className="space-y-3">
+                        {lessonsLeftByStage.map((stage, index) => (
+                          <div
+                            key={stage.label}
+                            className="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-white/80 px-4 py-3"
+                          >
+                            <div className="flex items-center gap-3">
+                              <span
+                                className="size-3 rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    pieSegmentColors[index % pieSegmentColors.length],
+                                }}
                               />
+                              <div>
+                                <p className="text-sm font-semibold text-foreground">
+                                  {stage.label}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                  {stage.total} total lessons
+                                </p>
+                              </div>
                             </div>
-                          </>
-                        )}
-                      </>
-                    ) : progressRows.length === 0 ? (
-                      <>
-                        <p className="mt-4 text-3xl font-medium text-foreground">
-                          Ready to start
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                          Start the first lesson to unlock hands-on Git practice and begin filling out the learning graph.
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="mt-4 text-3xl font-medium text-foreground">
-                          Track complete
-                        </p>
-                        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                          All lessons completed. Revisit any workflow whenever you need a refresher.
-                        </p>
-                      </>
-                    )}
+                            <p className="text-sm font-medium text-foreground">
+                              {stage.lessonsLeft} left
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
               </>

@@ -13,7 +13,7 @@ export default function DashboardLayout({
   return (
     <>
       <SiteHeader isAuthenticated={isSignedIn} />
-      <div className="min-h-[calc(100vh-4.5rem)] bg-[linear-gradient(180deg,#fafbff_0%,#f4f7ff_55%,#f8fafc_100%)]">
+      <div className="min-h-[calc(100vh-4.5rem)] bg-background">
         <div className="mx-auto flex w-full max-w-7xl justify-center px-6 py-8 md:px-8 md:py-10">
           <div className="w-full">{children}</div>
         </div>
