@@ -8,7 +8,7 @@ export function GitLogo({ className }: GitLogoProps) {
   return (
     <div
       className={cn(
-        "inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-orange-500/10 text-orange-500 shadow-sm shadow-orange-500/10",
+        "inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-black text-white shadow-sm shadow-black/15",
         className
       )}
     >

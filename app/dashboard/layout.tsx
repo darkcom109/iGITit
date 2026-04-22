@@ -4,21 +4,20 @@ import { SiteHeader } from "@/components/SiteHeader"
 import { useUser } from "@clerk/nextjs"
 
 export default function DashboardLayout({
-    children
+  children,
 }: {
-    children: React.ReactNode
+  children: React.ReactNode
 }) {
+  const { isSignedIn } = useUser()
 
-    const { isSignedIn } = useUser()
-
-    return (
-        <>
-            <SiteHeader isAuthenticated={isSignedIn}/>
-            <div className="flex w-full justify-center p-6 md:p-10">
-                <div className="w-full max-w-6xl">
-                    {children}
-                </div>
-            </div>
-        </>
-    )
+  return (
+    <>
+      <SiteHeader isAuthenticated={isSignedIn} />
+      <div className="min-h-[calc(100vh-4.5rem)] bg-background">
+        <div className="mx-auto flex w-full max-w-7xl justify-center px-6 py-8 md:px-8 md:py-10">
+          <div className="w-full">{children}</div>
+        </div>
+      </div>
+    </>
+  )
 }
