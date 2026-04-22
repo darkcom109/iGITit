@@ -1094,8 +1094,10 @@ export default function DisplayLessonStep({
                   >
                     <label className="flex min-w-0 items-center gap-2 font-mono text-[13px]">
                       <span className="shrink-0 text-emerald-400">learner@igitit</span>
-                      <span className="shrink-0 text-slate-600">:</span>
-                      <span className="shrink-0 text-sky-400">{promptPath}</span>
+                      <span className="hidden shrink-0 text-slate-600 sm:inline">:</span>
+                      <span className="hidden shrink-0 text-sky-400 sm:inline">
+                        {promptPath}
+                      </span>
                       <span className="shrink-0 text-slate-600">$</span>
                       <Input
                         value={input}

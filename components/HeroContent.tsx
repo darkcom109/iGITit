@@ -17,34 +17,28 @@ export function HeroContent({ isAuthenticated }: HeroContentProps) {
     <main className="relative overflow-hidden">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-14 px-6 py-12 md:py-16">
         <section className="grid grid-cols-1 gap-8 lg:grid-cols-[3fr_2fr] lg:items-center">
-          <div className="space-y-8">
-            <div className="flex flex-wrap items-center gap-3">
+          <div className="space-y-8 text-center lg:text-left">
+            <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-start">
               <Badge
                 variant="secondary"
                 className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]"
               >
                 Practical Git learning
               </Badge>
-              <Badge
-                variant="outline"
-                className="rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em]"
-              >
-                Interactive terminal
-              </Badge>
             </div>
 
             <div className="space-y-5">
-              <h1 className="max-w-3xl text-5xl font-semibold tracking-tight">
+              <h1 className="mx-auto max-w-3xl text-4xl font-semibold tracking-tight sm:text-5xl lg:mx-0">
                 Learn Git workflows by running commands yourself.
               </h1>
-              <p className="max-w-2xl text-lg leading-8 text-muted-foreground">
+              <p className="mx-auto max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8 lg:mx-0">
                 iGITit turns Git into hands-on practice. Start with guided
                 workflows, build muscle memory, and explore repo state instead of
                 memorizing isolated commands.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap justify-center gap-3 lg:justify-start">
               <Button asChild size="lg">
                 <Link href={isAuthenticated ? "/dashboard" : "/signup"}>
                   {isAuthenticated ? "Open dashboard" : "Start learning"}
