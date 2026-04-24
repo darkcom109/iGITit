@@ -121,7 +121,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
         </div>
 
         <nav
-          className="hidden w-full max-w-sm gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm md:grid"
+          className="hidden w-full max-w-xs gap-1 rounded-full border border-border/70 bg-card/80 p-1 shadow-sm md:grid lg:max-w-sm"
           style={{ gridTemplateColumns: `repeat(${navigation.length}, minmax(0, 1fr))` }}
         >
           {navigation.map((item) => {
