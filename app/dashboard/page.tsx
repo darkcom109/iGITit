@@ -269,7 +269,7 @@ export default async function DashboardPage() {
                   {dbUser ? (
                     <CardDescription className="max-w-2xl text-sm leading-7 text-muted-foreground">
                       {progressRows.length === 0
-                        ? `You have ${totalLessons} guided Git lessons ready. Start with lesson 1 or browse the lesson catalog.`
+                        ? `You have ${totalLessons} guided Git lessons ready. Start with the tutorial or browse the lesson catalog.`
                         : `You have completed ${completedCount} of ${totalLessons} lessons. ${activeLesson ? `Next up: ${activeLesson.title}.` : nextLesson ? `Next up: ${nextLesson.title}.` : "You have finished every lesson. Review completed workflows whenever you need a refresher."}`}
                     </CardDescription>
                   ) : (
@@ -540,13 +540,13 @@ export default async function DashboardPage() {
                   <div className="space-y-3">
                     <p className="text-xl font-semibold">No lesson progress yet</p>
                     <p className="text-sm text-muted-foreground">
-                      Start lesson 1 or browse the lesson catalog to begin learning
+                      Start the tutorial or browse the lesson catalog to begin learning
                       Git with hands-on workflows.
                     </p>
                   </div>
                   <div className="mt-6 flex flex-wrap gap-3">
                     <Button asChild>
-                      <Link href="/lesson/1">Start lesson 1</Link>
+                      <Link href="/lesson/0">Start tutorial</Link>
                     </Button>
                     <Button asChild variant="outline">
                       <Link href="/learning">Browse lessons</Link>

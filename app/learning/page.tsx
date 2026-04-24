@@ -46,7 +46,9 @@ export default async function LearningPage() {
 
     return {
       id: lesson.id,
-      title: lesson.isCapstone
+      title: lesson.id === "0"
+        ? lesson.title
+        : lesson.isCapstone
         ? lesson.title
         : `Lesson ${lesson.id}: ${lesson.title}`,
       goal: lesson.goal,

@@ -42,6 +42,7 @@ export interface Lesson {
 }
 
 const lessonDifficultyMap: Record<string, LessonDifficulty> = {
+  "0": "easy",
   "1": "easy",
   "2": "easy",
   "3": "easy",
@@ -68,6 +69,17 @@ const lessonDifficultyMap: Record<string, LessonDifficulty> = {
 }
 
 const lessonQuizMap: Record<string, LessonQuiz> = {
+  "0": {
+    question: "Which command shows the current working tree state?",
+    options: [
+      "git status",
+      "git branch",
+      "git log --oneline",
+      "git push origin main",
+    ],
+    correctAnswer: 0,
+    explanation: "`git status` shows the current branch and whether files are modified, staged, or clean.",
+  },
   "1": {
     question: "Which command gives you a compact view of recent commits?",
     options: [
@@ -324,6 +336,38 @@ const lessonQuizMap: Record<string, LessonQuiz> = {
 }
 
 export const lessons: Lesson[] = [
+  {
+    id: "0",
+    slug: "tutorial-first-terminal-run",
+    title: "Tutorial: First terminal run",
+    summary: "Learn how an iGITit lesson works before you start the main track.",
+    scenario:
+      "You just created your account and want a safe first run through the lesson terminal before moving into the main lessons.",
+    goal:
+      "Run your first Git inspection commands and get comfortable with the lesson flow.",
+    steps: [
+      "Check the current working tree state",
+      "List the available local branches",
+    ],
+    commands: [
+      "git status",
+      "git branch",
+    ],
+    conversation: [
+      {
+        boss: "Welcome in. This tutorial is just to help you get used to the lesson flow. Start by running `git status`.",
+        you: "I'll check the repo state first so I can see how the terminal responds.",
+      },
+      {
+        boss: "Good. Now list the local branches with `git branch` so you can see another safe inspection command.",
+        you: "I'll inspect the branch list next.",
+      },
+    ],
+    logo: {
+      initials: "TU",
+      hue: "sky",
+    },
+  },
   {
     id: "1",
     slug: "inspect-status-and-history",

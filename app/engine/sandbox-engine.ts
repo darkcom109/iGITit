@@ -272,6 +272,7 @@ const SANDBOX_FIXTURES: Record<SandboxProfileId, SandboxFixture> = {
 }
 
 const LESSON_SANDBOX_PROFILES: Partial<Record<string, SandboxProfileId>> = {
+  "0": "default",
   "1": "frontend-dirty",
   "3": "frontend-dirty",
   "11": "frontend-clean",
