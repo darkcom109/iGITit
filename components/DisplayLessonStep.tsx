@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { useRouter } from "next/navigation"
 
 import {
   GitSandboxInstance,
@@ -93,6 +94,7 @@ function buildCompletedLessonMessage(lesson: Lesson) {
     formatStepList(lesson.steps),
     "",
     'Type "again" to restart this lesson.',
+    'Type "back" to return to the dashboard.',
   ].join("\n")
 }
 
@@ -442,6 +444,7 @@ export default function DisplayLessonStep({
   initialStep,
   initialStatus,
 }: DisplayLessonStepProps) {
+  const router = useRouter()
   const [step, setStep] = useState(initialStep)
   const [lessonStatus, setLessonStatus] = useState<LessonStatus>(initialStatus)
   const [input, setInput] = useState("")
@@ -706,6 +709,11 @@ export default function DisplayLessonStep({
     }
 
     if (isComplete) {
+      if (command.toLowerCase() === "back") {
+        router.push("/dashboard")
+        return
+      }
+
       if (command.toLowerCase() !== "again") {
         setTerminalEntries((previousEntries) => [
           ...previousEntries,
@@ -1152,7 +1160,7 @@ export default function DisplayLessonStep({
                         disabled={sandboxStatus !== "ready"}
                         placeholder={
                           isComplete
-                            ? 'type "again" and press enter'
+                            ? 'type "again" or "back"'
                             : awaitingQuiz
                               ? 'type "quiz" and press enter'
                               : lesson.isCapstone
