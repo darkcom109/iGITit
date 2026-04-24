@@ -91,10 +91,10 @@ export default function DashboardOnboarding({
       <DialogContent className="overflow-hidden p-0">
         <DialogHeader>
           <div className="flex items-start gap-4">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <CurrentIcon className="size-5" />
             </div>
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1">
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 {currentStep.eyebrow}
               </p>
