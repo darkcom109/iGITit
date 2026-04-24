@@ -391,12 +391,14 @@ function AnimatedTerminalText({
   animate = true,
   speed = 8,
   onProgress,
+  onComplete,
 }: {
   text: string
   className?: string
   animate?: boolean
   speed?: number
   onProgress?: () => void
+  onComplete?: () => void
 }) {
   const [displayedText, setDisplayedText] = useState(animate ? "" : text)
 
@@ -419,13 +421,14 @@ function AnimatedTerminalText({
 
       if (index >= text.length) {
         window.clearInterval(intervalId)
+        onComplete?.()
       }
     }, speed)
 
     return () => {
       window.clearInterval(intervalId)
     }
-  }, [animate, speed, text])
+  }, [animate, onComplete, speed, text])
 
   useEffect(() => {
     onProgress?.()
@@ -443,6 +446,7 @@ export default function DisplayLessonStep({
   const [lessonStatus, setLessonStatus] = useState<LessonStatus>(initialStatus)
   const [input, setInput] = useState("")
   const [terminalEntries, setTerminalEntries] = useState<TerminalEntry[]>([])
+  const [completedAnimatedEntryIndexes, setCompletedAnimatedEntryIndexes] = useState<number[]>([])
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
   const [quizFeedback, setQuizFeedback] = useState<QuizFeedback | null>(null)
   const [quizOpen, setQuizOpen] = useState(false)
@@ -479,6 +483,36 @@ export default function DisplayLessonStep({
   useEffect(() => {
     scrollTerminalToBottom()
   }, [terminalEntries])
+
+  const replaceTerminalEntries = (entries: TerminalEntry[]) => {
+    setCompletedAnimatedEntryIndexes([])
+    setTerminalEntries(entries)
+  }
+
+  const markTerminalEntryAnimationComplete = (index: number) => {
+    setCompletedAnimatedEntryIndexes((previousIndexes) =>
+      previousIndexes.includes(index)
+        ? previousIndexes
+        : [...previousIndexes, index]
+    )
+  }
+
+  const activeAnimatedEntryIndex = terminalEntries.findIndex(
+    (entry, index) =>
+      entry.animate !== false && !completedAnimatedEntryIndexes.includes(index)
+  )
+
+  useEffect(() => {
+    if (activeAnimatedEntryIndex === -1) {
+      return
+    }
+
+    const activeEntry = terminalEntries[activeAnimatedEntryIndex]
+
+    if (activeEntry?.type === "command" && !activeEntry.output) {
+      markTerminalEntryAnimationComplete(activeAnimatedEntryIndex)
+    }
+  }, [activeAnimatedEntryIndex, terminalEntries])
 
   const syncLessonProgress = async (
     nextStep: number,
@@ -579,7 +613,7 @@ export default function DisplayLessonStep({
       })
     }
 
-    setTerminalEntries(nextEntries)
+    replaceTerminalEntries(nextEntries)
   }
 
   useEffect(() => {
@@ -595,7 +629,7 @@ export default function DisplayLessonStep({
       } catch (error) {
         console.error(error)
         setSandboxStatus("error")
-        setTerminalEntries([
+        replaceTerminalEntries([
           {
             type: "system",
             text: error instanceof Error ? error.message : "Sandbox failed to load.",
@@ -819,7 +853,7 @@ export default function DisplayLessonStep({
     setSelectedAnswer(null)
     setQuizFeedback(null)
     setQuizOpen(false)
-    setTerminalEntries([])
+    replaceTerminalEntries([])
 
     try {
       await syncLessonProgress(0, "not_started")
@@ -827,7 +861,7 @@ export default function DisplayLessonStep({
     } catch (error) {
       console.error(error)
       setSandboxStatus("error")
-      setTerminalEntries([
+      replaceTerminalEntries([
         {
           type: "system",
           text: error instanceof Error ? error.message : "Sandbox failed to reset.",
@@ -1043,8 +1077,19 @@ export default function DisplayLessonStep({
                     className="min-h-0 flex-1 overflow-y-scroll px-4 py-4 font-mono text-[13px] leading-6 [scrollbar-color:#334155_#0b0d10] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-[#0b0d10] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:border-[3px] [&::-webkit-scrollbar-thumb]:border-solid [&::-webkit-scrollbar-thumb]:border-[#0b0d10] [&::-webkit-scrollbar-thumb]:bg-slate-700"
                   >
             <div className="space-y-3">
-                      {terminalEntries.map((entry, index) =>
-                        entry.type === "command" ? (
+                      {terminalEntries.map((entry, index) => {
+                        if (
+                          activeAnimatedEntryIndex !== -1 &&
+                          index > activeAnimatedEntryIndex
+                        ) {
+                          return null
+                        }
+
+                        const shouldAnimate =
+                          entry.animate !== false &&
+                          index === activeAnimatedEntryIndex
+
+                        return entry.type === "command" ? (
                           <div key={`${entry.command}-${index}`} className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-emerald-400">learner@igitit</span>
@@ -1060,8 +1105,9 @@ export default function DisplayLessonStep({
                                   entry.ok ? "text-slate-300" : "text-rose-300"
                                 )}
                                 text={entry.output}
-                                animate={entry.animate !== false}
+                                animate={shouldAnimate}
                                 onProgress={scrollTerminalToBottom}
+                                onComplete={() => markTerminalEntryAnimationComplete(index)}
                               />
                             ) : null}
                           </div>
@@ -1076,11 +1122,12 @@ export default function DisplayLessonStep({
                               (!entry.tone || entry.tone === "default") && "text-slate-300"
                             )}
                             text={entry.text}
-                            animate={entry.animate !== false}
+                            animate={shouldAnimate}
                             onProgress={scrollTerminalToBottom}
+                            onComplete={() => markTerminalEntryAnimationComplete(index)}
                           />
                         )
-                      )}
+                      })}
 
                       {sandboxStatus === "loading" && terminalEntries.length === 0 ? (
                         <div className="text-slate-500">Preparing lesson sandbox...</div>
