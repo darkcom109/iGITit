@@ -18,6 +18,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/shadcn/card"
+import DashboardOnboarding from "@/components/dashboard/DashboardOnboarding"
 import { db } from "@/db"
 import { getOrCreateUser } from "@/db/get-or-create-user"
 import { lessonProgress } from "@/db/schema"
@@ -239,6 +240,14 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-10">
+      {dbUser ? (
+        <DashboardOnboarding
+          userId={dbUser.id}
+          username={dbUser.username}
+          hasProgress={progressRows.length > 0}
+        />
+      ) : null}
+
       <section>
         <Card className="rounded-[2rem] border-border/70 bg-card/95 py-0 shadow-[0_22px_55px_-38px_rgba(15,23,42,0.18)] ring-1 ring-primary/8">
           <CardContent className="space-y-6 p-6">
