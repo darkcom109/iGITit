@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { UserButton, SignOutButton } from "@clerk/nextjs"
-import { Award, BookOpen, LayoutDashboard, Menu, Terminal } from "lucide-react"
+import { Award, BookOpen, LayoutDashboard, LogIn, Menu, Terminal, UserPlus } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -41,6 +41,9 @@ const guestNavigation: NavigationItem[] = [
 export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
   const pathname = usePathname()
   const navigation = isAuthenticated ? authenticatedNavigation : guestNavigation
+  const mobileNavigation = isAuthenticated
+    ? authenticatedNavigation
+    : guestNavigation.filter((item) => item.href !== "/signup")
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/60 bg-background/95 shadow-sm backdrop-blur-xl">
@@ -63,7 +66,7 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
               </SheetHeader>
 
               <nav className="flex flex-col gap-2 px-4 pb-6">
-                {navigation.map((item) => {
+                {mobileNavigation.map((item) => {
                   const Icon = item.icon
                   const isActive =
                     pathname === item.href || pathname.startsWith(`${item.href}/`)
@@ -88,16 +91,48 @@ export function SiteHeader({ isAuthenticated }: SiteHeaderProps) {
 
                 {!isAuthenticated && (
                   <div className="mt-4 flex flex-col gap-2">
-                    <SheetClose asChild>
-                      <Button asChild>
-                        <Link href="/signup">Create account</Link>
-                      </Button>
-                    </SheetClose>
-                    <SheetClose asChild>
-                      <Button asChild variant="outline">
-                        <Link href="/login">Log in</Link>
-                      </Button>
-                    </SheetClose>
+                    {(() => {
+                      const isSignupActive =
+                        pathname === "/signup" || pathname.startsWith("/signup/")
+
+                      return (
+                        <SheetClose asChild>
+                          <Link
+                            href="/signup"
+                            className={cn(
+                              "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
+                              isSignupActive
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            )}
+                          >
+                            <UserPlus className="size-4" />
+                            Create account
+                          </Link>
+                        </SheetClose>
+                      )
+                    })()}
+                    {(() => {
+                      const isLoginActive =
+                        pathname === "/login" || pathname.startsWith("/login/")
+
+                      return (
+                        <SheetClose asChild>
+                          <Link
+                            href="/login"
+                            className={cn(
+                              "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
+                              isLoginActive
+                                ? "bg-primary text-primary-foreground"
+                                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                            )}
+                          >
+                            <LogIn className="size-4" />
+                            Log in
+                          </Link>
+                        </SheetClose>
+                      )
+                    })()}
                   </div>
                 )}
               </nav>
