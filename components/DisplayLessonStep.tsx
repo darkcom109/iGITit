@@ -360,10 +360,14 @@ function buildSuccessExplanationMessage(
   const explanation = getCommandExplanation(lesson, command, stepIndex)
 
   return [
-    "lesson-explanation:",
-    `state-change: ${explanation.stateChange}`,
-    `why-it-worked: ${explanation.whyItWorked}`,
-    `notice-next: ${explanation.noticeNext}`,
+    "What happened:",
+    explanation.stateChange,
+    "",
+    "Why it worked:",
+    explanation.whyItWorked,
+    "",
+    "Next:",
+    explanation.noticeNext,
   ].join("\n")
 }
 
@@ -392,6 +396,7 @@ function AnimatedTerminalText({
   className,
   animate = true,
   speed = 8,
+  completionDelay = 700,
   onProgress,
   onComplete,
 }: {
@@ -399,6 +404,7 @@ function AnimatedTerminalText({
   className?: string
   animate?: boolean
   speed?: number
+  completionDelay?: number
   onProgress?: () => void
   onComplete?: () => void
 }) {
@@ -417,20 +423,26 @@ function AnimatedTerminalText({
 
     setDisplayedText("")
     let index = 0
+    let completionTimeoutId: number | null = null
     const intervalId = window.setInterval(() => {
       index += 1
       setDisplayedText(text.slice(0, index))
 
       if (index >= text.length) {
         window.clearInterval(intervalId)
-        onComplete?.()
+        completionTimeoutId = window.setTimeout(() => {
+          onComplete?.()
+        }, completionDelay)
       }
     }, speed)
 
     return () => {
       window.clearInterval(intervalId)
+      if (completionTimeoutId !== null) {
+        window.clearTimeout(completionTimeoutId)
+      }
     }
-  }, [animate, onComplete, speed, text])
+  }, [animate, completionDelay, onComplete, speed, text])
 
   useEffect(() => {
     onProgress?.()
